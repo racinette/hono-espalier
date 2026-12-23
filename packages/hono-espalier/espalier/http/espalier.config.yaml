@@ -1,0 +1,5 @@
+name: hono-espalier
+
+extends: ../base/espalier.config.yaml
+
+root: rules

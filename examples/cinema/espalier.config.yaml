@@ -1,0 +1,20 @@
+name: cinema
+
+extends: 'hono-espalier/espalier/postgres-migrations'
+
+root: espalier
+
+ignoreFiles:
+  - .gitignore
+
+lint:
+  jobs: 1
+
+build:
+  filename: AGENTS.md
+
+skip:
+  - AGENTS.MD
+  - AGENTS.md
+  - .git
+  - .gitkeep

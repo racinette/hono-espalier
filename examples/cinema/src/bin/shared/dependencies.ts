@@ -1,0 +1,72 @@
+import type { Logger } from 'pino';
+import type { DB } from '#src/database/types.js';
+import { cache } from '#src/clients/cache/client.js';
+import { posters } from '#src/clients/posters/client.js';
+import { reviews } from '#src/clients/reviews/client.js';
+import { connect } from 'hono-espalier/postgres';
+import { routed } from 'hono-espalier/programs';
+import type { Metrics } from 'hono-espalier/programs';
+import type { Clients, Config, Dependencies, ServeEnv } from '#src/types.js';
+import { closeAll } from 'hono-espalier/programs';
+
+/**
+ * What the API stands on, made of what the machine sets and of the environment's settings, and what closes all of it;
+ * measured where it is given what measures. Nothing connects until it is
+ * first asked, so the API starts without any of them.
+ */
+export function dependenciesOf(
+  env: ServeEnv,
+  config: Config,
+  log: Logger,
+  measured?: Metrics,
+): {
+  readonly dependencies: Dependencies;
+  readonly close: () => Promise<void>;
+} {
+  const { database, http } = config;
+  const db = connect<DB>(env.DATABASE_URL, {
+    log,
+    max: database.pool,
+    longestSilenceMs: database.silenceMs,
+    ...(measured && {
+      counted: ({ open, idle, waiting }) => {
+        measured.counted(
+          'db_pool_connections',
+          'Connections to the database that are open.',
+          open,
+        );
+        measured.counted(
+          'db_pool_idle_connections',
+          'Connections to the database that are open and not in use.',
+          idle,
+        );
+        measured.counted(
+          'db_pool_waiting',
+          'Queries waiting for a connection to the database to be free.',
+          waiting,
+        );
+      },
+    }),
+  });
+  const clients: Clients = {
+    cache: cache({ url: env.CACHE_URL, ...config.cache }),
+    posters: posters(config.posters),
+    reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),
+  };
+  return {
+    dependencies: {
+      log,
+      db,
+      answered: (request) => {
+        routed(request);
+        measured?.answered(request);
+      },
+      mostBodyBytes: http.mostBodyBytes,
+      proxies: http.proxies,
+      origins: http.origins,
+      ...clients,
+    },
+    close: () =>
+      closeAll({ db: { close: () => db.destroy() }, ...clients }, log),
+  };
+}

@@ -1,0 +1,193 @@
+/**
+ * Endpoints of the tests' own, one of each method, over a table of theirs: what every endpoint has is tested
+ * by them, whatever the project's are.
+ */
+import { sql } from 'kysely';
+import type { Kysely } from 'kysely';
+import { z } from 'zod';
+import type { Database, Db } from '../../src/database/types.js';
+import { reply } from 'hono-espalier/http';
+import { open } from '../../src/methods.js';
+
+// Behind nothing but what every endpoint of the project is: what every endpoint has is the same whatever else
+// the project's are behind.
+const { GET, POST, PUT, PATCH, DELETE } = open;
+
+/** Makes the table. */
+export const makeThings = (db: Database) =>
+  sql`CREATE TABLE things (name text PRIMARY KEY CHECK (name <> 'bad'), size integer NOT NULL DEFAULT 0)`.execute(
+    db,
+  );
+
+type Things = Kysely<{
+  things: { name: string; size: number | undefined };
+}>;
+/** A connection as it knows the table, which the generated types do not. */
+const things = (db: Db) => db as unknown as Things;
+
+const add = (db: Db, name: string) =>
+  things(db)
+    .insertInto('things')
+    .values({ name, size: undefined })
+    .onConflict((on) => on.doNothing())
+    .returning('name')
+    .executeTakeFirst();
+const count = async (db: Db): Promise<number> =>
+  (await things(db).selectFrom('things').select('name').execute()).length;
+
+const params = z.object({ name: z.string().toLowerCase() });
+const sized = z.object({ name: z.string(), size: z.number() });
+
+/** A thing is there already, which undoes what adds it. */
+class There extends Error {
+  readonly thing: string;
+
+  constructor(thing: string) {
+    super(`${thing} is there.`);
+    this.thing = thing;
+  }
+}
+
+/** The endpoints. `meanwhile` is done between two reads of a GET, and after each row a POST adds. */
+export const thingRoutes = (
+  meanwhile: () => Promise<unknown> = () => Promise.resolve(),
+) => ({
+  '/api/things': {
+    GET: GET({
+      summary: 'How many there are, twice',
+      description: 'In a snapshot, or each by itself.',
+      query: z.strictObject({ how: z.enum(['together', 'apart']) }),
+      answers: { 200: z.array(z.number()).readonly() },
+      handle: async ({ db }, { query: { how } }) => {
+        const twice = async (reader: Db) => {
+          const first = await count(reader);
+          await meanwhile();
+          return [first, await count(reader)];
+        };
+        if (how === 'apart') return reply(200, await twice(db));
+        const snapshot = db
+          .transaction()
+          .setIsolationLevel('repeatable read')
+          .setAccessMode('read only');
+        return reply(200, await snapshot.execute(twice));
+      },
+    }),
+    POST: POST({
+      summary: 'Adds things',
+      description: 'All of them, or none where one is there.',
+      body: z.strictObject({ names: z.array(z.string()).min(1) }),
+      answers: { 201: z.number(), 409: z.string() },
+      handle: async ({ db }, { body: { names } }) => {
+        try {
+          await db.transaction().execute(async (tx) => {
+            for (const name of names) {
+              if ((await add(tx, name)) === undefined) throw new There(name);
+              await meanwhile();
+            }
+          });
+        } catch (error) {
+          if (error instanceof There) return reply(409, error.thing);
+          throw error;
+        }
+        return reply(201, names.length);
+      },
+    }),
+  },
+  '/api/things/{name}': {
+    GET: GET({
+      summary: 'A thing',
+      description: 'By its name.',
+      params,
+      query: z.strictObject({
+        kind: z.string().toLowerCase().default('any'),
+      }),
+      answers: { 200: sized, 404: null },
+      handle: async ({ db }, { params: { name } }) => {
+        const found = await things(db)
+          .selectFrom('things')
+          .select(['name', 'size'])
+          .where('name', '=', name)
+          .$narrowType<{ size: number }>()
+          .executeTakeFirst();
+        return found === undefined
+          ? reply(404, null)
+          : reply(200, found, { 'Cache-Control': 'max-age=60' });
+      },
+    }),
+    PUT: PUT({
+      summary: 'Puts a thing',
+      description: 'Added, or changed where it is there.',
+      params,
+      body: z.strictObject({ size: z.number().int() }),
+      answers: { 200: sized },
+      handle: async ({ db }, { params: { name }, body: { size } }) =>
+        reply(
+          200,
+          await things(db)
+            .insertInto('things')
+            .values({ name, size })
+            .onConflict((on) => on.column('name').doUpdateSet({ size }))
+            .returning(['name', 'size'])
+            .$narrowType<{ size: number }>()
+            .executeTakeFirstOrThrow(),
+        ),
+    }),
+    PATCH: PATCH({
+      summary: 'Changes a thing',
+      description: 'Its size.',
+      params,
+      body: z.strictObject({ size: z.number().int().optional() }),
+      answers: { 200: sized, 404: null },
+      handle: async ({ db }, { params: { name }, body: { size } }) => {
+        const changed = await things(db)
+          .updateTable('things')
+          .set({ name, size })
+          .where('name', '=', name)
+          .returning(['name', 'size'])
+          .$narrowType<{ size: number }>()
+          .executeTakeFirst();
+        return changed === undefined ? reply(404, null) : reply(200, changed);
+      },
+    }),
+    DELETE: DELETE({
+      summary: 'Takes a thing out',
+      description: 'By its name.',
+      params,
+      answers: { 204: null, 404: null },
+      handle: async ({ db }, { params: { name } }) => {
+        const removed = await things(db)
+          .deleteFrom('things')
+          .where('name', '=', name)
+          .returning('name')
+          .executeTakeFirst();
+        return reply(removed === undefined ? 404 : 204, null);
+      },
+    }),
+  },
+  '/api/things/{name}/grow': {
+    POST: POST({
+      summary: 'Grows a thing',
+      description: 'By one, and without a body.',
+      params,
+      answers: { 204: null },
+      handle: async ({ db }, { params: { name } }) => {
+        await things(db)
+          .updateTable('things')
+          .set((eb) => ({ size: eb('size', '+', 1) }))
+          .where('name', '=', name)
+          .execute();
+        return reply(204, null);
+      },
+    }),
+  },
+});
+
+/** The names of the things there are, as the database has them. */
+export async function thingsIn(db: Database): Promise<readonly string[]> {
+  const found = await things(db)
+    .selectFrom('things')
+    .select('name')
+    .orderBy('name')
+    .execute();
+  return found.map(({ name }) => name);
+}

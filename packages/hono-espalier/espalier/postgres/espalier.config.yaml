@@ -1,0 +1,5 @@
+name: hono-espalier-postgres
+
+extends: ../postgres-base/espalier.config.yaml
+
+root: rules
