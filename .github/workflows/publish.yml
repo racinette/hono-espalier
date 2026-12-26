@@ -30,5 +30,6 @@ jobs:
       - run: pnpm run typecheck:package
       - run: pnpm run test:package
       - working-directory: packages/hono-espalier
-        # No token: npm trusts this workflow of this repository, by the package's settings there.
-        run: npm publish
+        # No token: npm trusts this workflow of this repository, by the package's settings there, to stage a
+        # version and no more. A maintainer approves it on npm, with a second factor, and then it is published.
+        run: npm stage publish
