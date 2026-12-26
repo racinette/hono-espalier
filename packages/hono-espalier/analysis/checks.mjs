@@ -32,7 +32,10 @@ export function requireImports(
     const allowed =
       path === undefined
         ? packages === undefined ||
-          isPackageOf(from, typeOnly ? [...packages, ...packageTypes] : packages)
+          isPackageOf(
+            from,
+            typeOnly ? [...packages, ...packageTypes] : packages,
+          )
         : [from, path].some((each) =>
             isFileOf(each, typeOnly ? [...values, ...types] : values),
           );
@@ -47,6 +50,16 @@ export function requireImports(
       : `${named} is not imported here.`;
     report(ctx, node, 'import', `${refused} ${why}`);
   }
+}
+
+/**
+ * What stands for the project's own packages in `packages`: those of the npm scope it is named in, `@acme/` for
+ * `@acme/api`. There are none where its name has no scope.
+ */
+export async function ownPackages(ctx) {
+  const text = await ctx.read('package.json').catch(() => '{}');
+  const [, scope] = /^(@[^/]+)\//.exec(JSON.parse(text).name ?? '') ?? [];
+  return scope === undefined ? [] : [scope];
 }
 
 /** A file exports one value, under the name given, and types alone beside it. Gives back what the value is set to. */

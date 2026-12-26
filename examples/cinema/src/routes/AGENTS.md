@@ -143,7 +143,8 @@ What a write meets is what the write itself says, and no read before it: between
 write. `insertInto(...).onConflict((on) => on.doNothing()).returning(...)` gives back no row where there is
 one already, and an update or a delete none where there was none.
 
-They import Kysely, `hono-espalier/postgres`, `shared/`, the domains, and the types of the endpoint and `database/`.
+They import Kysely, `hono-espalier/postgres`, `shared/`, the domains, and the types of the endpoint and `database/`, and
+the project's own packages: those of the npm scope in the `name` of `package.json`.
 
 A query is private to its endpoint until a second one needs it; then it moves to `shared/queries/`.
 
@@ -166,7 +167,8 @@ transaction unless a middleware holds one; open one around statements that belon
 `.setIsolationLevel('repeatable read').setAccessMode('read only')`.
 
 It imports its own files, `hono-espalier/http`, `hono-espalier/postgres`, `shared/`, and the domains:
-what it asks of PostgreSQL belongs in `queries.ts`.
+what it asks of PostgreSQL belongs in `queries.ts`. A package of the project's own is one of the npm scope in
+the `name` of `package.json`, `@acme/words` for `@acme/api`, and it may import those too.
 
 ## `[segment]+/schema.ts` — what it reads of a request, and what it answers
 
