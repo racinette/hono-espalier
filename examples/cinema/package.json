@@ -43,10 +43,10 @@
     "singleQuote": true
   },
   "dependencies": {
-    "@hono/node-server": "2.1.9",
-    "@hono/zod-openapi": "1.6.3",
+    "@hono/node-server": "2.1.13",
+    "@hono/zod-openapi": "1.6.5",
     "hono-espalier": "workspace:*",
-    "kysely": "0.29.9",
+    "kysely": "0.29.10",
     "pg": "8.23.1",
     "pino": "10.4.0",
     "redis": "6.4.0",
@@ -54,14 +54,14 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.17",
-    "@types/node": "25.9.9",
+    "@types/node": "25.9.13",
     "@types/pg": "8.23.1",
-    "eslint": "10.12.0",
+    "eslint": "10.17.0",
     "espalier": "0.18.0",
     "kysely-codegen": "0.20.0",
-    "pgsql-parser": "18.4.9",
-    "prettier": "3.9.10",
-    "tsx": "4.23.15",
+    "pgsql-parser": "18.4.11",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
     "typescript": "5.9.3"
   }
 }
