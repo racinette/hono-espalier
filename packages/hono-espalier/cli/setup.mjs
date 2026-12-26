@@ -3,6 +3,7 @@
  * espalier, ESLint and TypeScript, what asks for approval, the commit hook and the workflow. `init` writes it
  * all, and `adopt` what a project lacks of it.
  */
+import * as prettier from 'prettier';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,14 @@ export const EXECUTABLE = ['.githooks/pre-commit'];
  * The set-up of a project, by its `name`, its `manager`, npm or pnpm, whether it is in a `workspace`, and what it
  * keeps: `postgres`, and `withMigrations`. `files` has the text of each by its path, and `manifest` its package.json.
  */
+/** A file's text as Prettier writes it by the settings the file is under, or by these where it is under none. */
+export async function formatted(filepath, text, settings) {
+  const { inferredParser } = await prettier.getFileInfo(filepath);
+  if (inferredParser === null) return text;
+  const config = await prettier.resolveConfig(filepath, { editorconfig: true });
+  return prettier.format(text, { ...(config ?? settings), filepath });
+}
+
 export function setupOf({
   name,
   manager,
@@ -145,6 +154,10 @@ export function setupOf({
     devDependencies,
   };
 
+  // pnpm fails an install that leaves a script unsaid. esbuild's only checks the program it has with it.
+  if (manager === 'pnpm' && !workspace)
+    write('pnpm-workspace.yaml', 'allowBuilds:\n  esbuild: false\n');
+
   // 2. Espalier config & local overlay root
   // The tags of a workspace are of all that is in it, so a release of this project names it.
   const tags = workspace ? `${slug}@*` : 'v*';
@@ -213,7 +226,7 @@ envs/*.env
 
   write(
     '.prettierignore',
-    `# Written by build.
+    `${manager === 'pnpm' && !workspace ? 'pnpm-lock.yaml\n' : ''}# Written by build.
 dist
 # Written by espalier build.
 AGENTS.md

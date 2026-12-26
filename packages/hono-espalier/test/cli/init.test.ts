@@ -24,11 +24,7 @@ const cleanEnv = Object.fromEntries(
   ),
 );
 
-function scaffold(
-  t: TestContext,
-  name: string,
-  extraFlags: readonly string[],
-) {
+function scaffold(t: TestContext, name: string, extraFlags: readonly string[]) {
   const manager = extraFlags.includes('--npm') ? 'npm' : 'pnpm';
   const parent = mkdtempSync(path.join(tmpdir(), 'hono-init-'));
   t.after(() => {
@@ -63,7 +59,6 @@ function scaffold(
   writeFileSync(path.join(dir, '.git/info/exclude'), 'node_modules\n');
   passes(dir, manager, 'run', 'openapi');
   passes(dir, manager, 'run', 'guidance');
-  passes(dir, manager, 'run', 'fmt');
   const commit = (message: string) => {
     passes(dir, 'git', 'add', '--all');
     passes(
@@ -105,7 +100,10 @@ describe('hono-espalier init', () => {
     assert.equal(existsSync(path.join(dir, 'database.config.ts')), true);
     assert.equal(existsSync(path.join(dir, 'src/database/types.ts')), true);
     assert.equal(existsSync(path.join(dir, 'migrations')), false);
-    assert.equal(existsSync(path.join(dir, 'src/database/types.gen.ts')), false);
+    assert.equal(
+      existsSync(path.join(dir, 'src/database/types.gen.ts')),
+      false,
+    );
     passes(dir, 'pnpm', 'run', 'check');
   });
 
@@ -145,7 +143,7 @@ describe('hono-espalier init', () => {
       assert.match(output, /approval_removed|rule_changed/);
     }
     assert.match(
-      change('espalier/ESPALIER.mjs', "export const fold = false;\n").output,
+      change('espalier/ESPALIER.mjs', 'export const fold = false;\n').output,
       /approval_removed|rule_changed/,
     );
   });
@@ -205,7 +203,10 @@ describe('hono-espalier init', () => {
         readFileSync(path.join(dir, 'README.md'), 'utf8'),
         /An endpoint is public where its path has a version/,
       );
-      const config = readFileSync(path.join(dir, 'espalier.config.yaml'), 'utf8');
+      const config = readFileSync(
+        path.join(dir, 'espalier.config.yaml'),
+        'utf8',
+      );
       return /^ {2}released: (.*)$/m.exec(config)?.[1];
     };
     assert.equal(released(), 'v*');
@@ -232,6 +233,9 @@ describe('hono-espalier init', () => {
       commit('A change that needs approval');
       const { status, output } = run(dir, 'sh', ...asked);
       assert.notEqual(status, 0);
-      assert.match(output, /espalier\.config\.yaml changed, which needs approval/);
+      assert.match(
+        output,
+        /espalier\.config\.yaml changed, which needs approval/,
+      );
     });
 });

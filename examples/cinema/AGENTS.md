@@ -71,6 +71,9 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and `hono-espal
     │
     ├─ pnpm-lock.yaml       the exact version of every package (pnpm) (optional)
     │
+    ├─ pnpm-workspace.yaml  pnpm's own settings: which packages run a script as
+    │                       they are installed (optional)
+    │
     ├─ tsconfig.build.json  what `build` makes of src/
     │
     └─ tsconfig.json 🔒     TypeScript's settings

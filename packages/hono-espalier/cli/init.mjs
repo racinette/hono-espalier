@@ -2,9 +2,21 @@
  * Scaffolds a new governed API built on `hono-espalier`:
  *   hono-espalier init <dir> [--name <pkg>] [--npm | --pnpm] [--workspace] [--postgres] [--with-migrations]
  */
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { EXECUTABLE, nodeVersion, PACKAGE_NAME, setupOf } from './setup.mjs';
+import {
+  EXECUTABLE,
+  formatted,
+  nodeVersion,
+  PACKAGE_NAME,
+  setupOf,
+} from './setup.mjs';
 
 const USAGE =
   'Usage: hono-espalier init <directory> [--name <pkg>] [--npm | --pnpm] [--workspace] [--postgres] [--with-migrations]';
@@ -65,7 +77,9 @@ if (existsSync(dest) && existsSync(join(dest, 'package.json'))) {
 
 mkdirSync(dest, { recursive: true });
 
+const written = [];
 const write = (rel, content) => {
+  written.push(rel);
   const full = join(dest, rel);
   mkdirSync(dirname(full), { recursive: true });
   writeFileSync(full, content);
@@ -156,13 +170,17 @@ const installProd =
     ? 'RUN corepack enable && pnpm install --frozen-lockfile --prod --ignore-scripts'
     : 'RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force';
 const lockfile = manager === 'pnpm' ? 'pnpm-lock.yaml' : 'package-lock.json';
+const installedBy =
+  manager === 'pnpm' && !workspace
+    ? `${lockfile} pnpm-workspace.yaml`
+    : lockfile;
 
 write(
   'docker/Dockerfile',
   `# The API, as an image.
 FROM node:${nodeVersion}-alpine AS build
 WORKDIR /api
-COPY package.json ${lockfile} tsconfig.json tsconfig.build.json ./
+COPY package.json ${installedBy} tsconfig.json tsconfig.build.json ./
 ${installAll}
 COPY src ./src
 RUN ${runCmd} build
@@ -170,7 +188,7 @@ RUN ${runCmd} build
 FROM node:${nodeVersion}-alpine
 ENV NODE_ENV=production
 WORKDIR /api
-COPY package.json ${lockfile} ./
+COPY package.json ${installedBy} ./
 ${installProd}
 COPY configs ./configs
 COPY --from=build /api/dist ./dist
@@ -186,7 +204,7 @@ write(
   `# Nothing is sent to the build but what the image is made of.
 *
 !package.json
-!${lockfile}
+${installedBy.replace(/^|(?<= )/g, '!').replace(' ', '\n')}
 !tsconfig.json
 !tsconfig.build.json
 !configs
@@ -1171,6 +1189,12 @@ ${manager === 'pnpm' ? 'pnpm run lint' : 'npm run lint --'} --base ${tags.replac
 \`\`\`
 `,
 );
+
+for (const rel of written) {
+  const full = join(dest, rel);
+  const text = readFileSync(full, 'utf8');
+  writeFileSync(full, await formatted(full, text, manifest.prettier));
+}
 
 console.log(`Initialized ${name} in ${dest} (${extendsTarget}).`);
 console.log(
