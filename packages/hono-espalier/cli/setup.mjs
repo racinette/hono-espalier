@@ -301,7 +301,7 @@ fi
     );
 
     const pnpmStep =
-      manager === 'pnpm' ? '      - uses: pnpm/action-setup@v4\n' : '';
+      manager === 'pnpm' ? '      - uses: pnpm/action-setup@v6\n' : '';
     const ciInstall =
       manager === 'pnpm'
         ? 'pnpm install --frozen-lockfile --ignore-scripts'
@@ -324,10 +324,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-${pnpmStep}      - uses: actions/setup-node@v6
+${pnpmStep}      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: ${ciInstall}
@@ -337,10 +337,10 @@ ${pnpmStep}      - uses: actions/setup-node@v6
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-${pnpmStep}      - uses: actions/setup-node@v6
+${pnpmStep}      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: ${ciInstall}
