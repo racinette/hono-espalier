@@ -53,11 +53,7 @@ const SHARED = 'src/shared/schemas/';
 async function objectsOf(ctx, schema, known = new Set()) {
   const file = schema.getSourceFile();
   const found = [];
-  const unread = nodesIn(schema)
-    .filter((node) => calledIn(node).by === 'cursorOf')
-    .flatMap(nodesIn);
   for (const node of nodesIn(schema)) {
-    if (unread.includes(node)) continue;
     const { on, method } = calledIn(node);
     if (
       on?.getText() === 'z' &&

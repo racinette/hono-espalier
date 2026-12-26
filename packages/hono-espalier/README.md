@@ -27,12 +27,12 @@ Run it again after an upgrade: it adds what has come since.
 ## Subpath exports
 
 - `hono-espalier/http` — `server`, `answering`, `methods`, `middleware`, `reply`, `canonical`, `describe`, HTTP types
-- `hono-espalier/schema` — browser-safe schema primitives (`cursorOf`, `wholeNumber`, `streamed`, `streaming`, `events`, `JsonSchema`, `UrlSchema`)
+- `hono-espalier/schema` — browser-safe schema primitives (`wholeNumber`, `streamed`, `streaming`, `events`, `JsonSchema`, `UrlSchema`)
 - `hono-espalier/wire` — wire counterpart for client bundles (`build:wire` rewrites `/schema` to `/wire`)
 - `hono-espalier/clients` — `method`, `ClientMethod`, `ClientResult`
 - `hono-espalier/programs` — `logger`, `metrics`, `crashing`, `stopping`, `closeAll`, `tracing`, `routed`, `traceId`, `requestId`, `PROBES`
 - `hono-espalier/settings` — `configOf`, `envOf`, `environmentSchema`
-- `hono-espalier/postgres` — optional Kysely/PostgreSQL helpers (`connect`, `page`, `Db`, `Pool`, `Source`, `ways`, `filesOf`, `schemaOf`, `engineOf`)
+- `hono-espalier/postgres` — optional Kysely/PostgreSQL helpers (`connect`, `Db`, `Pool`, `Source`, `ways`, `filesOf`, `schemaOf`, `engineOf`)
 - `hono-espalier/testing` — unit/integration test helpers (`asked`, `arrived`, `decoded`, `withClients`, `proxyTo`, `testContext`)
 - `hono-espalier/testing/postgres` — PGlite and PostgreSQL server test database helpers
 - `hono-espalier/eslint` — ESLint flat config preset (`defineEslintConfig`)

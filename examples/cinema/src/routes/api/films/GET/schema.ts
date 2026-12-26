@@ -1,11 +1,14 @@
 import { z } from 'zod';
-import { cursorOf } from 'hono-espalier/schema';
 import type { JsonSchema, UrlSchema } from 'hono-espalier/schema';
 import { wholeNumber } from 'hono-espalier/schema';
+import { cursorOf } from '#src/shared/schemas/cursor.js';
 import { facts, filmNameSchema } from '#src/shared/schemas/films.js';
 
-/** A film's place in the list, which is by title, and by name among films of one title. */
-const placeSchema = z.object({ title: z.string(), film: filmNameSchema });
+const placeSchema = z
+  .strictObject({ title: facts.title, film: filmNameSchema })
+  .describe(
+    'A film’s place in the list, which is by title, and by name among films of one title.',
+  );
 const cursorSchema = cursorOf(placeSchema);
 
 export const querySchema = z

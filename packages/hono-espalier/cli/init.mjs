@@ -57,7 +57,9 @@ if (!PACKAGE_NAME.test(name)) {
 }
 
 if (existsSync(dest) && existsSync(join(dest, 'package.json'))) {
-  console.error(`Target directory ${dest} already contains a package.json. To set up a project that is there, run \`hono-espalier adopt\` in it.`);
+  console.error(
+    `Target directory ${dest} already contains a package.json. To set up a project that is there, run \`hono-espalier adopt\` in it.`,
+  );
   process.exit(1);
 }
 
@@ -207,7 +209,7 @@ services:
       POSTGRES_PASSWORD: api
       POSTGRES_DB: api
     ports:
-      - '127.0.0.1:5462:5432'
+      - '127.0.0.1:\${DATABASE_PORT:-5462}:5432'
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U api -d api']
       interval: 1s
@@ -920,8 +922,10 @@ import type { TestDatabase } from 'hono-espalier/testing/postgres';
 import source from '../../database.config.js';
 import type { DB } from '../../src/database/types.js';
 
+/** A connection as a user that may make databases, at DATABASE_PORT where a machine moves it. */
 export const ADMIN_URL =
-  process.env.ADMIN_DATABASE_URL ?? 'postgres://api:api@127.0.0.1:5462/api';
+  process.env.ADMIN_DATABASE_URL ??
+  \`postgres://api:api@127.0.0.1:\${process.env.DATABASE_PORT ?? '5462'}/api\`;
 
 export type { TestDatabase };
 

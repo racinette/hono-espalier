@@ -9,13 +9,14 @@ Every file of \`functions/\` and \`schemas/\` has two users or more outside \`sh
 it or a shared file that does. An endpoint is one user, whichever of its files imports. With one user it
 belongs to that user, in the endpoint's own \`schema.ts\` or \`route.ts\`. With none it goes.
 
-\`errors.ts\` and \`stored.ts\` are there for every endpoint there will be, and are not counted, nor is a
-\`.wire.ts\`, which is its file as a client has it.
+\`errors.ts\` and \`stored.ts\` are there for every endpoint there will be, and \`cursor.ts\` for every list
+that is paged, and are not counted, nor is a \`.wire.ts\`, which is its file as a client has it.
 `;
 
 const FOR_ALL = [
   'src/shared/schemas/errors.ts',
   'src/shared/schemas/stored.ts',
+  'src/shared/schemas/cursor.ts',
 ];
 
 const userOf = (path) =>

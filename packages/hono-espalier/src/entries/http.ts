@@ -1,6 +1,5 @@
 export { bodyOf, bytesOf } from '../http/body.js';
 export { canonicalUrl } from '../http/canonical.js';
-export { cursorOf } from '../http/cursor.js';
 export { describe } from '../http/describe.js';
 export { events, isEvents, sending } from '../http/events.js';
 export { jsonOf, textOf } from '../http/json.js';

@@ -64,13 +64,18 @@ test("cinema's schemas are each written, rewrite /schema -> /wire, and lead nowh
 });
 
 test('a client reads a codec and a cursor as the JSON they are written as', async () => {
+  // A cursor as a project writes one: opaque text to a client, its position to the server.
   const root = projectOf({
+    'src/shared/schemas/cursor.wire.ts':
+      "import { z } from 'zod';\nexport const cursorOf = (_position: z.ZodObject) => z.string();\n",
+    'src/shared/schemas/cursor.ts':
+      "import { z } from 'zod';\nimport * as wire from './cursor.wire.js';\nexport const cursorOf = <P extends z.ZodObject>(position: P) => z.codec(wire.cursorOf(position), position, { decode: (text) => JSON.parse(atob(text)) as z.input<P>, encode: (at) => btoa(JSON.stringify(at)) });\n",
     'src/shared/schemas/stored.wire.ts':
       "import { z } from 'zod';\nexport const momentSchema = z.iso.datetime();\n",
     'src/shared/schemas/stored.ts':
       "import { z } from 'zod';\nimport * as wire from './stored.wire.js';\nexport const momentSchema = z.codec(wire.momentSchema, z.date(), { decode: (text) => new Date(text), encode: (at) => at.toISOString() });\n",
     'src/routes/api/a/GET/schema.ts':
-      "import { cursorOf } from 'hono-espalier/schema';\nimport { z } from 'zod';\nimport { momentSchema } from '#src/shared/schemas/stored.js';\nconst placeSchema = z.object({ at: momentSchema });\nexport const answerSchema = z.object({ at: momentSchema, next: cursorOf(placeSchema).nullable() });\n",
+      "import { z } from 'zod';\nimport { cursorOf } from '#src/shared/schemas/cursor.js';\nimport { momentSchema } from '#src/shared/schemas/stored.js';\nconst placeSchema = z.object({ at: momentSchema });\nexport const answerSchema = z.object({ at: momentSchema, next: cursorOf(placeSchema).nullable() });\n",
   });
   try {
     wire(root);

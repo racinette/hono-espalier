@@ -101,7 +101,7 @@ const FOLDERS = [
     accepts: [
       "import { z } from 'zod';",
       "import type { JsonSchema } from 'hono-espalier/schema';",
-      "import { cursorOf } from 'hono-espalier/schema';",
+      "import { cursorOf } from '#src/shared/schemas/cursor.js';",
       "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.js';",
     ],
     refuses: [
@@ -311,7 +311,7 @@ const FOLDERS = [
     rule: sharedSchema,
     path: 'src/shared/schemas/orders.ts',
     accepts: [
-      "import { cursorOf } from 'hono-espalier/schema';",
+      "import { wholeNumber } from 'hono-espalier/schema';",
       "import { momentSchema } from '#src/shared/schemas/stored.js';",
       "import type { JsonSchema } from 'hono-espalier/schema';",
     ],
@@ -349,7 +349,15 @@ const FOLDERS = [
   },
 ];
 
-for (const { name, rule, path, captures, body = '', accepts, refuses } of FOLDERS)
+for (const {
+  name,
+  rule,
+  path,
+  captures,
+  body = '',
+  accepts,
+  refuses,
+} of FOLDERS)
   test(`what ${name} may import`, async () => {
     const said = await saidOf(rule, path, [...accepts, body].join('\n'), {
       captures,

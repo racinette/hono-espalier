@@ -19,14 +19,22 @@ const { default: config } = await tsImport(
   import.meta.url,
 );
 
+/** The address at DATABASE_PORT, where a machine moves the server of compose.yaml. */
+function atPort(address) {
+  if (!process.env.DATABASE_PORT) return address;
+  const url = new URL(address);
+  url.port = process.env.DATABASE_PORT;
+  return String(url);
+}
+
 function adminUrlOf() {
   if (process.env.ADMIN_DATABASE_URL) return process.env.ADMIN_DATABASE_URL;
   const examplePath = path.join(root, 'envs/serve.env.example');
   if (existsSync(examplePath)) {
     const parsed = parseEnv(readFileSync(examplePath, 'utf8'));
-    if (parsed.DATABASE_URL) return parsed.DATABASE_URL;
+    if (parsed.DATABASE_URL) return atPort(parsed.DATABASE_URL);
   }
-  return 'postgres://api:api@127.0.0.1:5462/api';
+  return atPort('postgres://api:api@127.0.0.1:5462/api');
 }
 
 const onServer =
