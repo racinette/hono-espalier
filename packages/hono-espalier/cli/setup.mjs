@@ -343,13 +343,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
-${
-  postgres
-    ? `    ignore:
-      - dependency-name: '@electric-sql/pglite'
-`
-    : ''
-}  - package-ecosystem: github-actions
+    ignore:
+      # typescript-eslint takes no TypeScript from 6.1 on.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # Its types are those of the oldest Node that \`engines\` lets in.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+${postgres ? "      - dependency-name: '@electric-sql/pglite'\n" : ''}  - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly

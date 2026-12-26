@@ -12,6 +12,13 @@ updates:
     versioning-strategy: increase
     ignore:
       - dependency-name: '@electric-sql/pglite'
+      # The rules and build:wire parse by the compiler's API, which 7 has not, and typescript-eslint takes
+      # none from 6.1 on.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # Its types are those of the oldest Node that `engines` lets in.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
