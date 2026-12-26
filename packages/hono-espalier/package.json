@@ -6,7 +6,7 @@
   "author": "Andy",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/racinette/hono-template.git",
+    "url": "git+https://github.com/racinette/hono-espalier.git",
     "directory": "packages/hono-espalier"
   },
   "keywords": [
