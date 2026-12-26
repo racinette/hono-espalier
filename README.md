@@ -18,4 +18,4 @@ pnpm run verify         # full verification including cinema Docker integration 
 
 ## Publishing
 
-`hono-espalier` targets public npm (`https://registry.npmjs.org`). Push a `v*` tag or dispatch `.github/workflows/publish.yml` to publish.
+`hono-espalier` targets public npm (`https://registry.npmjs.org`). To publish, raise the version of `packages/hono-espalier/package.json`, merge it, and push the tag of that version, `v0.1.1`: `.github/workflows/publish.yml` does the rest, with no token, as npm trusts it.

@@ -20,9 +20,8 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import * as prettier from 'prettier';
 import { asksForApproval } from './approval.mjs';
-import { EXECUTABLE, PACKAGE_NAME, setupOf } from './setup.mjs';
+import { EXECUTABLE, PACKAGE_NAME, formatted, setupOf } from './setup.mjs';
 
 const USAGE =
   'Usage: hono-espalier adopt [--dry-run] [--name <pkg>] [--npm | --pnpm] [--workspace] [--http | --postgres | --with-migrations]';
@@ -231,6 +230,7 @@ const ENOUGH = {
   'eslint.config.js': (text) => text.includes('hono-espalier/eslint'),
   'tsconfig.json': (text) => text.includes('hono-espalier/tsconfig.json'),
   'tsconfig.build.json': (text) => text.includes('./tsconfig.json'),
+  'pnpm-workspace.yaml': (text) => /^\s+esbuild:/m.test(text),
   '.nvmrc': (text) => /^\d+\.\d+\.\d+\s*$/.test(text),
   '.githooks/pre-commit': (text) => /run check\b/.test(text),
   '.github/workflows/verify.yml': (text) =>
@@ -253,15 +253,8 @@ function lacks(file, text) {
   return !enough(has);
 }
 
-/** A file as the project formats its own. */
-async function formatted(file, text) {
-  const filepath = join(root, file);
-  const { inferredParser } = await prettier.getFileInfo(filepath);
-  if (inferredParser === null) return text;
-  const config = await prettier.resolveConfig(filepath, { editorconfig: true });
-  return prettier.format(text, { ...(config ?? next.prettier), filepath });
-}
-for (const [file, text] of files) files.set(file, await formatted(file, text));
+for (const [file, text] of files)
+  files.set(file, await formatted(join(root, file), text, next.prettier));
 
 const missing = [...files].filter(([file]) => !there(file));
 const kept = [...files].filter(
