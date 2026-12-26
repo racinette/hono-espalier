@@ -43,7 +43,7 @@ describe('what has a request read the database as it was when it arrived', () =>
     assert.deepEqual(seen, { isolation: 'repeatable read', readOnly: 'on' });
     assert.match(String(tried), /read-only transaction/);
     // And it is over: what asks the database next is in no transaction.
-    assert.deepEqual(await settings(given.db as never), {
+    assert.deepEqual(await settings(given.db), {
       isolation: 'read committed',
       readOnly: 'off',
     });
@@ -55,6 +55,6 @@ describe('what has a request read the database as it was when it arrived', () =>
       inSnapshot.run(given.context, arrived(), () => Promise.reject(thrown)),
       thrown,
     );
-    assert.equal((await settings(given.db as never))?.readOnly, 'off');
+    assert.equal((await settings(given.db))?.readOnly, 'off');
   });
 });
