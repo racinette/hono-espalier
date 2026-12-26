@@ -1,5 +1,8 @@
 import { createTemplate } from 'espalier';
-import { requireImports } from '../../../../../../analysis/checks.mjs';
+import {
+  ownPackages,
+  requireImports,
+} from '../../../../../../analysis/checks.mjs';
 import { sourceOf } from '../../../../../../analysis/source.mjs';
 
 export const description = 'what it asks of the database, where it does';
@@ -17,7 +20,8 @@ What a write meets is what the write itself says, and no read before it: between
 write. \`insertInto(...).onConflict((on) => on.doNothing()).returning(...)\` gives back no row where there is
 one already, and an update or a delete none where there was none.
 
-They import Kysely, \`hono-espalier/postgres\`, \`shared/\`, the domains, and the types of the endpoint and \`database/\`.
+They import Kysely, \`hono-espalier/postgres\`, \`shared/\`, the domains, and the types of the endpoint and \`database/\`, and
+the project's own packages: those of the npm scope in the \`name\` of \`package.json\`.
 
 A query is private to its endpoint until a second one needs it; then it moves to \`shared/queries/\`.
 `;
@@ -29,10 +33,14 @@ export async function lint(ctx) {
     {
       values: ['src/shared/**', 'src/database/domains.ts'],
       types: ['./types.js', 'src/database/types.ts'],
-      packages: ['kysely', 'hono-espalier/postgres'],
+      packages: [
+        'kysely',
+        'hono-espalier/postgres',
+        ...(await ownPackages(ctx)),
+      ],
       packageTypes: ['hono-espalier/http', 'hono-espalier/schema'],
     },
-    'A query is of the database, what is shared, and the types of its endpoint.',
+    'A query is of the database, what is shared, the project’s own packages, and the types of its endpoint.',
   );
 }
 

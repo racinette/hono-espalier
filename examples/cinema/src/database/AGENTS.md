@@ -29,7 +29,9 @@ Written by `db:types` (`hono-espalier db-types`) from the migrations named in `d
 
 Each file whose name ends in `.ts` under `src/database/` must follow this rule.
 
-Files under `src/database/` import only each other and types of `hono-espalier/postgres` (plus any schema package that exports `DB`).
+Files under `src/database/` import only each other and types of `hono-espalier/postgres`
+and of `kysely`, and the project's own packages, such as the one that has its schema and exports `DB`: those
+of the npm scope in the `name` of `package.json`.
 
 ## Other repository paths
 

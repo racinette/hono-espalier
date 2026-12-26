@@ -1,7 +1,13 @@
 import { createTemplate } from 'espalier';
-import { requireImports } from '../../../../../../analysis/checks.mjs';
+import {
+  ownPackages,
+  requireImports,
+} from '../../../../../../analysis/checks.mjs';
 import { sourceOf } from '../../../../../../analysis/source.mjs';
-import { methodOf, paramsOf } from '../../../../../base/rules/src/routes/[segment]+/schema.ts.mjs';
+import {
+  methodOf,
+  paramsOf,
+} from '../../../../../base/rules/src/routes/[segment]+/schema.ts.mjs';
 
 export const guidance = `
 It asks the database with \`queries.ts\`, and other services by their clients in the context. A handler is in no
@@ -10,7 +16,8 @@ transaction unless a middleware holds one; open one around statements that belon
 \`.setIsolationLevel('repeatable read').setAccessMode('read only')\`.
 
 It imports its own files, \`hono-espalier/http\`, \`hono-espalier/postgres\`, \`shared/\`, and the domains:
-what it asks of PostgreSQL belongs in \`queries.ts\`.
+what it asks of PostgreSQL belongs in \`queries.ts\`. A package of the project's own is one of the npm scope in
+the \`name\` of \`package.json\`, \`@acme/words\` for \`@acme/api\`, and it may import those too.
 `;
 
 export async function lint(ctx) {
@@ -27,10 +34,14 @@ export async function lint(ctx) {
         'src/shared/schemas/*',
         'src/database/domains.ts',
       ],
-      packages: ['hono-espalier/http', 'hono-espalier/postgres'],
+      packages: [
+        'hono-espalier/http',
+        'hono-espalier/postgres',
+        ...(await ownPackages(ctx)),
+      ],
       packageTypes: ['hono-espalier/schema'],
     },
-    'A route is of its own files, the library and what is shared. What it asks is in its queries.ts.',
+    'A route is of its own files, the library and what is shared, and the project’s own packages. What it asks is in its queries.ts.',
   );
 }
 

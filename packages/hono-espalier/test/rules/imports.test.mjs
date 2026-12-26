@@ -370,6 +370,33 @@ for (const {
       );
   });
 
+test('an endpoint and the database may import the packages of the project’s own scope, and of no other', async () => {
+  const route = {
+    captures: { segment },
+    body: 'export const route = GET({});',
+  };
+  for (const { rule, path, captures, body = '' } of [
+    { rule: httpRoute, path: `${ENDPOINT}/route.ts`, ...route },
+    { rule: pgRoute, path: `${ENDPOINT}/route.ts`, ...route },
+    { rule: pgQueries, path: `${ENDPOINT}/queries.ts`, captures: { segment } },
+    { rule: pgDatabase, path: 'src/database/domains.ts' },
+  ]) {
+    const said = (from, name) =>
+      saidOf(rule, path, `import { worth } from '${from}';\n${body}`, {
+        captures,
+        'package.json': JSON.stringify({ name }),
+      });
+    assert.deepEqual(await said('@acme/words', '@acme/api'), []);
+    for (const [from, name] of [
+      ['@other/words', '@acme/api'],
+      ['@acme-other/words', '@acme/api'],
+      ['@acme/words', 'api'],
+      ['@acme/words', undefined],
+    ])
+      says(await said(from, name), /^@.+ is not imported here\. /);
+  }
+});
+
 test('an import is found however it is written', async () => {
   const path = `${ENDPOINT}/queries.ts`;
   for (const each of [
