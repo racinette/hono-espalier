@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+envs/*.env
+!envs/*.env.example
+*.tsbuildinfo
+
+# What the example keeps on this machine: the posters.
+var/

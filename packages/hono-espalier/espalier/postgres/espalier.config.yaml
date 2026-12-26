@@ -1,0 +1,8 @@
+name: hono-espalier-postgres
+
+description: |
+  An API on a PostgreSQL whose schema is made elsewhere.
+
+extends: ../postgres-base/espalier.config.yaml
+
+root: rules

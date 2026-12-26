@@ -1,10 +1,8 @@
 node_modules/
-
-# Written by `npm run build`.
 dist/
-
-# What the example keeps on this machine: the posters.
-var/
-
-# What the programs read of their environment on this machine.
+coverage/
+*.tsbuildinfo
+.cache/
 envs/*.env
+!envs/*.env.example
+examples/cinema/var/

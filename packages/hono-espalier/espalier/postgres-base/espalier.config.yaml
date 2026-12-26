@@ -1,0 +1,9 @@
+name: hono-espalier-postgres-base
+
+description: |
+  PostgreSQL through Kysely: an endpoint's SQL is in its `queries.ts`, and the database's types in
+  `src/database/`. This layer is for others to build on.
+
+extends: ../base/espalier.config.yaml
+
+root: rules

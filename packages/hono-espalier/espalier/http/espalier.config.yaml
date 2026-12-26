@@ -1,0 +1,8 @@
+name: hono-espalier
+
+description: |
+  An HTTP API that assumes no database.
+
+extends: ../base/espalier.config.yaml
+
+root: rules

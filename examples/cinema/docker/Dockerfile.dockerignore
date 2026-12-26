@@ -1,0 +1,16 @@
+# Nothing is sent to the build of the image unless listed here (relative to the monorepo root).
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!packages/hono-espalier/package.json
+!packages/hono-espalier/tsconfig.json
+!packages/hono-espalier/tsconfig.build.json
+!packages/hono-espalier/src
+!packages/hono-espalier/presets
+!examples/cinema/package.json
+!examples/cinema/tsconfig.json
+!examples/cinema/tsconfig.build.json
+!examples/cinema/configs
+!examples/cinema/src
+**/AGENTS.md

@@ -1,0 +1,23 @@
+name: cinema
+
+extends: 'hono-espalier/espalier/postgres-migrations'
+
+root: espalier
+
+ignoreFiles:
+  - .gitignore
+
+lint:
+  jobs: 1
+  # The example is never released, so its migrations stay free to change: no tag of this form is made.
+  # The `v*` tags of this repository are of hono-espalier.
+  released: cinema@*
+
+build:
+  filename: AGENTS.md
+
+skip:
+  - AGENTS.MD
+  - AGENTS.md
+  - .git
+  - .gitkeep
