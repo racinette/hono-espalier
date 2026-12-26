@@ -1,10 +1,10 @@
 export const description = '`verify`, on every push and pull request';
 export const optional = true;
-export const frozen = true;
 export const guidance = `
 \`lint\` compares the working tree with its last commit, which says nothing of one already made, so
-a pull request is compared with its target's by a job of its own, \`locks\`: what is locked or frozen there may
-not change. It knows no unlock, so it fails on a change a person allowed, and whoever merges decides.
+a pull request is compared with its target's by a job of its own, \`locks\`: what needs approval there may
+not change. It knows no unlock, so it fails on a change a person allowed, and whoever merges decides. Both jobs
+check out the whole history with its tags, \`fetch-depth: 0\`, for what is compared with the last release.
 
 Each job runs on the Node of \`.nvmrc\`, with the packages of the lockfile as they are (\`npm ci\` or \`pnpm install --frozen-lockfile\`).
 `;

@@ -1,5 +1,4 @@
 export const description = "ESLint's rules: types and the language";
-export const frozen = true;
 export const guidance = `
 Export \`defineEslintConfig({ tsconfigRootDir: import.meta.dirname })\` from \`hono-espalier/eslint\` alone
 (with \`postgres: true\` where Kysely is used). What belongs where, and what may import what, is the espalier's.

@@ -1,5 +1,4 @@
 export const description = "TypeScript's settings";
-export const frozen = true;
 export const guidance = `
 Extends \`hono-espalier/tsconfig.json\` and maps \`#src/*\` to \`./src/*\`.
 `;

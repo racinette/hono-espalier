@@ -1,1 +1,1 @@
-export const locked = true;
+export const needsApproval = { rules: true };

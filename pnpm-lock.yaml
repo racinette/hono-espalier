@@ -206,8 +206,8 @@ importers:
         specifier: 10.12.0
         version: 10.12.0(supports-color@7.2.0)
       espalier:
-        specifier: 0.17.0
-        version: 0.17.0
+        specifier: 0.18.0
+        version: 0.18.0
       kysely-codegen:
         specifier: 0.20.0
         version: 0.20.0(kysely@0.29.9)(pg@8.23.1)(typescript@5.9.3)
@@ -269,8 +269,8 @@ importers:
         specifier: 3.1.2
         version: 3.1.2(@opentelemetry/api@1.10.0)
       espalier:
-        specifier: 0.17.0
-        version: 0.17.0
+        specifier: 0.18.0
+        version: 0.18.0
       hono:
         specifier: 4.13.19
         version: 4.13.19
@@ -963,8 +963,8 @@ packages:
       jiti:
         optional: true
 
-  espalier@0.17.0:
-    resolution: {integrity: sha512-VvCgFGNRhLCjGbC363gNcXnYjBeEUqOwdIkp9WpEPm54gbMeZLfdU04p8hC5vPkDeO2itXLlYB+Hr47pe3kE6A==}
+  espalier@0.18.0:
+    resolution: {integrity: sha512-SEQjpIk3TEeVrOwSQ3v4YOc16C6ke/xFi350E5DTb1EzqZOSpZQbzbG1u+p0u7x43LJPsNt6GgJh3rLrr+VGbA==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2057,7 +2057,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  espalier@0.17.0:
+  espalier@0.18.0:
     dependencies:
       acorn: 8.19.2
       es-module-lexer: 3.0.6

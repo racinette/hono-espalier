@@ -1,6 +1,7 @@
 import { requireImports } from '../../../../../../analysis/checks.mjs';
 import { sourceOf } from '../../../../../../analysis/source.mjs';
 
+export const instanceOf = null;
 export const description = 'the shape of every error, and the common ones';
 export const guidance = `
 \`errorNamed(code, description)\` makes an error's schema, and the common ones (\`badRequestSchema\`,

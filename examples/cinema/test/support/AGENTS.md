@@ -4,12 +4,14 @@
 
 ## Project layout
 
-    test/support/ 🔒
+    test/support/
     └─ [part@camel].ts 0+  what several tests stand on
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## `[part@camel].ts` — what several tests stand on
 
@@ -21,7 +23,7 @@ These paths are part of the repository but serve specific purposes outside the p
 
 | Paths | Purpose |
 | --- | --- |
-| `AGENTS.md` | Generated repository guidance; edits here will be overwritten. |
+| `AGENTS.md` | Generated repository guidance; edits here will be overwritten. Create [`ESPALIER.mjs`](../../espalier/test/support/ESPALIER.mjs) to add persistent guidance to this document. |
 
 Every path under test/support/ must fit the project layout or a documented
 repository-specific purpose.

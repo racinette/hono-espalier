@@ -7,15 +7,17 @@ at once, and what becomes of the API while a service is away.
 
 ## Project layout
 
-    test/integration/ 🔒
+    test/integration/
     ├─ clients/
     │
     └─ [subject@kebab].test.ts 0+  what several files do together, on the
                                    services
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[subject@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## `[subject@kebab].test.ts` — what several files do together, on the services
 

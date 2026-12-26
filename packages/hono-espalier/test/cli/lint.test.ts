@@ -1,4 +1,4 @@
-/** `hono-espalier lint`: workspace unlock isolation, config lock, and pinned framework version lock. */
+/** `hono-espalier lint`: workspace unlock isolation, and approval of the config and the pinned framework version. */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -13,6 +13,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
+// @ts-expect-error -- a module of the CLI, which is JavaScript.
+import { asksForApproval } from '../../cli/approval.mjs';
 
 const pkgRoot = path.resolve(import.meta.dirname, '../..');
 const bin = path.join(pkgRoot, 'cli/bin.mjs');
@@ -35,7 +37,7 @@ function makeProject(dir: string, name: string): void {
   writeFileSync(path.join(dir, '.espalierignore'), '.git\n');
   writeFileSync(
     path.join(dir, 'espalier/ESPALIER.mjs'),
-    "export const locked = true;\nexport const description = 'test';\n",
+    "export const needsApproval = { rules: true };\nexport const description = 'test';\n",
   );
   writeFileSync(
     path.join(dir, 'espalier/package.json.mjs'),
@@ -46,7 +48,7 @@ function makeProject(dir: string, name: string): void {
     JSON.stringify({
       name,
       dependencies: { 'hono-espalier': pkgVersion },
-      devDependencies: { espalier: '0.17.0' },
+      devDependencies: { espalier: '0.18.0' },
     }) + '\n',
   );
 }
@@ -116,7 +118,7 @@ describe('hono-espalier lint', () => {
     assert.notEqual(runLint(two).status, 0);
   });
 
-  test('guards espalier.config.yaml and pinned hono-espalier / espalier versions when locked', (t) => {
+  test('guards espalier.config.yaml and pinned hono-espalier / espalier versions where the rules need approval', (t) => {
     const repo = mkdtempSync(path.join(tmpdir(), 'lint-versions-'));
     t.after(() => {
       rmSync(repo, { recursive: true, force: true });
@@ -125,13 +127,13 @@ describe('hono-espalier lint', () => {
     git(repo, 'init');
     commit(repo);
 
-    // Changing pinned hono-espalier version is rejected while locked.
+    // Changing pinned hono-espalier version is rejected without approval.
     writeFileSync(
       path.join(repo, 'package.json'),
       JSON.stringify({
         name: 'root',
         dependencies: { 'hono-espalier': '9.9.9' },
-        devDependencies: { espalier: '0.17.0' },
+        devDependencies: { espalier: '0.18.0' },
       }) + '\n',
     );
     const bumped = runLint(repo);
@@ -143,4 +145,44 @@ describe('hono-espalier lint', () => {
     assert.ok(existsSync(path.join(repo, '.git/architecture-unlock')));
     assert.equal(runLint(repo).status, 0);
   });
+
+  test('leaves them free in a project that asks no approval for its rules', (t) => {
+    const repo = mkdtempSync(path.join(tmpdir(), 'lint-free-'));
+    t.after(() => {
+      rmSync(repo, { recursive: true, force: true });
+    });
+    makeProject(repo, 'root');
+    writeFileSync(
+      path.join(repo, 'espalier/ESPALIER.mjs'),
+      "export const description = 'test';\n",
+    );
+    git(repo, 'init');
+    commit(repo);
+    appendFileSync(path.join(repo, 'espalier.config.yaml'), '# edit\n');
+    assert.equal(runLint(repo).status, 0);
+  });
+});
+
+describe('whether a module asks for approval', () => {
+  for (const text of [
+    'export const needsApproval = { rules: true };',
+    "export const needsApproval = { 'rules': true };",
+    'export const needsApproval = { rules: false, files: true };',
+    'export const needsApproval = {\n  // why\n  rules: true,\n};',
+    // What is not read is taken to ask.
+    'const needsApproval = { rules: true };\nexport { needsApproval };',
+    "export * from './shared.mjs';",
+  ])
+    test(`it does: ${text}`, () => {
+      assert.equal(asksForApproval(text), true);
+    });
+  for (const text of [
+    '',
+    "export const description = 'x';",
+    'export const needsApproval = { rules: false };',
+    'export const needsApproval = { rules: false, files: false };',
+  ])
+    test(`it does not: ${text || 'nothing'}`, () => {
+      assert.equal(asksForApproval(text), false);
+    });
 });

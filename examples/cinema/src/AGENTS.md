@@ -7,7 +7,7 @@ Everything here is the project's own: `app.ts` composes the API of `routes/` and
 
 ## Project layout
 
-    src/ 🔒
+    src/
     ├─ bin/           the programs
     │
     ├─ clients/       the other services the API asks
@@ -33,7 +33,7 @@ Everything here is the project's own: `app.ts` composes the API of `routes/` and
     │
     └─ types.ts       what a handler is given, and what the API is made of
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`).
+Before changing a rule, read which rules need approval in [`../espalier/AGENTS.MD`](../espalier/AGENTS.MD).
 
 ## `app.ts` — the API, composed
 

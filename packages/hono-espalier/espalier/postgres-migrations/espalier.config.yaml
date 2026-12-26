@@ -1,5 +1,8 @@
 name: hono-espalier-postgres-migrations
 
+description: |
+  An API that owns its PostgreSQL schema, as the goose migrations of `migrations/`.
+
 extends: ../postgres-base/espalier.config.yaml
 
 root: rules

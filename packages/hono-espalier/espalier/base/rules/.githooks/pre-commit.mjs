@@ -1,6 +1,5 @@
 export const description = 'refuses a commit that does not pass `check`';
 export const optional = true;
-export const frozen = true;
 export const guidance = `
 Git runs it once \`hooks\` has been run in the clone.
 `;

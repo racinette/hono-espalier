@@ -1,3 +1,4 @@
+export const instanceOf = null;
 export const description = 'stored values as JSON has them (codecs)';
 export const guidance = `
 A codec for each value JSON has no form of: a \`bigint\`, a \`Date\` or a domain's type on the side a route

@@ -13,7 +13,7 @@ Every test runs each time and asserts: none is left out with `.only`, `.skip` or
 
 ## Project layout
 
-    test/ 🔒
+    test/
     ├─ integration/  the integration tests: several files together, and the
     │                services as they are
     │
@@ -21,7 +21,7 @@ Every test runs each time and asserts: none is left out with `.only`, `.skip` or
     │
     └─ unit/         the unit tests: each of one file of src/, at its path
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`).
+Before changing a rule, read which rules need approval in [`../espalier/AGENTS.MD`](../espalier/AGENTS.MD).
 
 ## Constraints
 

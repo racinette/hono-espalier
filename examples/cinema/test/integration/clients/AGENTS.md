@@ -4,13 +4,15 @@
 
 ## Project layout
 
-    test/integration/clients/ 🔒
+    test/integration/clients/
     └─ [service@kebab].test.ts 0+  a client against its service, or one that
                                    stands in for it
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[service@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../../../espalier/AGENTS.MD`](../../../espalier/AGENTS.MD).
 
 ## `[service@kebab].test.ts` — a client against its service, or one that stands in for it
 
@@ -23,7 +25,7 @@ These paths are part of the repository but serve specific purposes outside the p
 
 | Paths | Purpose |
 | --- | --- |
-| `AGENTS.md` | Generated repository guidance; edits here will be overwritten. |
+| `AGENTS.md` | Generated repository guidance; edits here will be overwritten. Create [`ESPALIER.mjs`](../../../espalier/test/integration/clients/ESPALIER.mjs) to add persistent guidance to this document. |
 
 Every path under test/integration/clients/ must fit the project layout or a
 documented repository-specific purpose.

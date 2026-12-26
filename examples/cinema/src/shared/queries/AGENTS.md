@@ -4,12 +4,14 @@
 
 ## Project layout
 
-    src/shared/queries/ 🔒
+    src/shared/queries/
     └─ [query@camel].ts 0+  a read of the database, by its name
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[query@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../../../espalier/AGENTS.MD`](../../../espalier/AGENTS.MD).
 
 ## `[query@camel].ts` — a read of the database, by its name
 

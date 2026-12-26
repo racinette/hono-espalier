@@ -4,8 +4,9 @@ export const description = 'a migration';
 export const guidance = `
 The database's next step, as SQL, in the form goose reads: the way up under \`-- +goose Up\`, and under
 \`-- +goose Down\` what undoes it, in the order that does. A statement that has a \`;\` inside it, as a function's
-body does, is between \`-- +goose StatementBegin\` and \`-- +goose StatementEnd\`. A migration that is committed
-has been applied somewhere, so it is never changed: what it got wrong, the next one mends. Run
+body does, is between \`-- +goose StatementBegin\` and \`-- +goose StatementEnd\`. A migration that is released
+has been applied somewhere, so it is never changed: what it got wrong, the next one mends. What a release is,
+\`lint.released\` of \`espalier.config.yaml\` says. Run
 \`db:types\` after adding one.
 
 Nothing here runs goose, nor any other tool, on a database that is kept: that is the deployment's. The tests
@@ -19,7 +20,14 @@ A view is for many tables that make one list, and only where it measures no slow
 replaces; any other read is a query.
 `;
 
-export const frozen = true;
+export function beforeRelease({ change, emit }) {
+  if (change === 'added') return;
+  emit({
+    code: 'migration-released',
+    message:
+      'This migration is released, so it has been applied somewhere. What it got wrong, a new one mends.',
+  });
+}
 
 export const groups = {
   order: {

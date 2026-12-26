@@ -7,8 +7,8 @@ export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and
 
 - \`verify\` runs every check and test; run it before handing work over.
 - \`check\` runs what needs no external service. The commit hook runs it too, once \`hooks\` has installed it in the clone.
-- \`lint\` checks the structure and locks (\`hono-espalier lint\`), and \`lint:code\` the code.
-- \`architecture:unlock\` is a person's: it lets the next commit change what is locked or frozen.
+- \`lint\` checks the structure, and that nothing changed that needs approval (\`hono-espalier lint\`), and \`lint:code\` the code.
+- \`architecture:unlock\` is a person's: it lets the next commit change what needs approval.
 - \`guidance\` writes the \`AGENTS.md\` files from the Espalier tree. They are never edited.
 - \`routes\` writes \`src/routes.gen.ts\` and \`openapi\` writes \`openapi.json\`, each after what it is generated from has changed. \`fmt\` formats the rest.
 - \`serve\` runs the API. Each program reads where its services are from its file of \`envs/\`, \`envs/serve.env\`, which begins as a copy of \`envs/serve.env.example\`, and everything else from \`configs/local.json\`, or the file \`ENVIRONMENT\` names.

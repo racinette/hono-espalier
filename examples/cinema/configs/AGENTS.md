@@ -8,7 +8,7 @@ One file for each environment the program runs in, named for it: `local.json`, `
 
 ## Project layout
 
-    configs/ 🔒
+    configs/
     ├─ local.json                      a developer's machine (instance of
     │                                  [environment@kebab].json)
     │
@@ -20,9 +20,11 @@ One file for each environment the program runs in, named for it: `local.json`, `
     │
     └─ [environment@kebab].json 📋 0+  the settings of an environment
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). 📋 marks an abstract contract: every match must be declared in the espalier, and an undeclared one is reported. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+📋 marks an abstract contract: every match must be declared in the espalier, and an undeclared one is reported. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[environment@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../espalier/AGENTS.MD`](../espalier/AGENTS.MD).
 
 ## `[environment@kebab].json` — the settings of an environment
 
@@ -36,7 +38,7 @@ Concrete instances, each bound by this contract and by its own section:
 
 ### Adding new instances
 
-Every `[environment@kebab].json` here is declared, and an undeclared one is reported. See `espalier help instances`.
+Declare a new `[environment@kebab].json` before creating it: write `espalier/configs/<environment>.json.mjs`, with a `description` and, as `guidance`, what is particular to it. `espalier create configs/<environment>.json` then creates it. An undeclared one is reported.
 
 ## Other repository paths
 

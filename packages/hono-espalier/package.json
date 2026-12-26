@@ -104,7 +104,7 @@
     "@opentelemetry/instrumentation-undici": "0.36.1",
     "@opentelemetry/resources": "3.1.2",
     "@opentelemetry/sdk-trace": "3.1.2",
-    "espalier": "0.17.0",
+    "espalier": "0.18.0",
     "hono": "4.13.19",
     "import-in-the-middle": "3.7.1",
     "pino": "10.4.0",

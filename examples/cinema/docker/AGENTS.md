@@ -4,12 +4,12 @@
 
 ## Project layout
 
-    docker/ 🔒
+    docker/
     ├─ Dockerfile               the image of the API
     │
     └─ Dockerfile.dockerignore  what is sent to the build of the image
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`).
+Before changing a rule, read which rules need approval in [`../espalier/AGENTS.MD`](../espalier/AGENTS.MD).
 
 ## `Dockerfile` — the image of the API
 

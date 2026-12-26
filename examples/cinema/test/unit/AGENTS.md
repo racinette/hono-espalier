@@ -4,14 +4,15 @@
 
 ## Project layout
 
-    test/unit/ 🔒
+    test/unit/
     └─ [level](0..)/ 🔁        a folder of src/, as the tests have it
        │
        └─ [module].test.ts 0+  the unit test of the file of src/ at its path
 
-- 🔒 where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`).
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels. Written with `(0..)`, the directory that holds it is a level too, so the contract's files may stand there.
 - A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## `[level](0..)/` — a folder of src/, as the tests have it
 

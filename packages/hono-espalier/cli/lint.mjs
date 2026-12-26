@@ -1,7 +1,7 @@
 /**
  * `espalier lint` against the last commit, or against what `--base` names: what breaks a rule, and what
- * changes something that was locked or frozen there (including espalier.config.yaml, .espalierignore, and
- * pinned hono-espalier / espalier package versions).
+ * changes something that needed approval there. In a project that asks approval for its rules, that is also
+ * espalier.config.yaml, .espalierignore, and the pinned hono-espalier / espalier versions.
  *
  * With `--unlock` it lets the next commit change those, which is a person's to say. It holds for the commit
  * it was said on, so it is over once there is another.
@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { asksForApproval } from './approval.mjs';
 
 const root = process.cwd();
 const PKG_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -47,20 +48,13 @@ const lint = (...args) =>
     stdio: 'inherit',
   }).status ?? 2;
 
-/** Whether the project's architecture is locked at `base`. */
-function isLockedAt(base) {
-  const rules = gitOptional('show', `${base}:./espalier/ESPALIER.mjs`) ?? '';
-  if (/^export const locked = true;?\s*$/m.test(rules)) return true;
-  const config = gitOptional('show', `${base}:./espalier.config.yaml`) ?? '';
-  const [, extended] = /^\s*extends:\s*['"]?([^'"\s#]+)/m.exec(config) ?? [];
-  if (!extended) return false;
-  // Unlocked composable bases (/base, /postgres-base) do not lock the root.
-  return !/\/(base|postgres-base)$/.test(extended);
-}
+/** Whether the project's espalier asks for approval at `base`. A base's own setting says nothing of its projects. */
+const asksApprovalAt = (base) =>
+  asksForApproval(gitOptional('show', `${base}:./espalier/ESPALIER.mjs`) ?? '');
 
-/** The files of the configuration that are not as they were at a commit whose espalier is locked. */
+/** The files of the configuration that are not as they were at a commit whose rules need approval. */
 function reconfigured(base) {
-  if (!isLockedAt(base)) return [];
+  if (!asksApprovalAt(base)) return [];
   return [
     git('diff', '--name-only', '--relative', base, '--', ...CONFIGURATION),
     git('ls-files', '--others', '--exclude-standard', '--', ...CONFIGURATION),
@@ -69,9 +63,9 @@ function reconfigured(base) {
     .filter((file) => file !== '');
 }
 
-/** Pinned framework/espalier version changes in package.json (or mismatched installed version) when locked. */
+/** Pinned framework/espalier version changes in package.json (or mismatched installed version) where the rules need approval. */
 function versionChanges(base) {
-  if (!isLockedAt(base)) return [];
+  if (!asksApprovalAt(base)) return [];
   const beforeText = gitOptional('show', `${base}:./package.json`);
   const afterPath = path.join(root, 'package.json');
   if (!beforeText || !existsSync(afterPath)) return [];
@@ -116,9 +110,7 @@ const unlock = path.resolve(
 
 if (flag === '--unlock' && named === undefined) {
   writeFileSync(unlock, git('rev-parse', 'HEAD'));
-  process.stdout.write(
-    'The next commit may change what is locked or frozen.\n',
-  );
+  process.stdout.write('The next commit may change what needs approval.\n');
 } else if (flag === undefined) {
   const unlocked =
     existsSync(unlock) &&
@@ -140,11 +132,11 @@ function against(base) {
   if (changed.length === 0 && versions.length === 0) return status;
   if (changed.length > 0)
     process.stderr.write(
-      `${changed.join(' and ')} changed, which is locked with the espalier. A person lets the next commit change it with architecture:unlock.\n`,
+      `${changed.join(' and ')} changed, which needs approval. A person lets the next commit change it with architecture:unlock.\n`,
     );
   if (versions.length > 0)
     process.stderr.write(
-      `${versions.join('; ')}, which is locked with the espalier. A person lets the next commit change it with architecture:unlock.\n`,
+      `${versions.join('; ')}, which needs approval. A person lets the next commit change it with architecture:unlock.\n`,
     );
   return status === 0 ? 1 : status;
 }

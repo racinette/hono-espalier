@@ -20,6 +20,8 @@ import * as throughPg from '../../espalier/postgres-base/rules/src/middlewares/[
 import * as tested from '../../espalier/base/rules/[...path]/tested.mjs';
 import * as together from '../../espalier/postgres-base/rules/test/integration/[subject@kebab].test.ts.mjs';
 import * as migration from '../../espalier/postgres-migrations/rules/migrations/[number=00000]_[subject@snake].sql.mjs';
+import { runRule } from 'espalier';
+import * as described from '../../espalier/base/rules/openapi.json.mjs';
 import { saidOf, saidOfAll, saidOfGroup, says } from './rules.mjs';
 
 const pkgRoot = path.resolve(import.meta.dirname, '../..');
@@ -42,7 +44,126 @@ test('the migrations are numbered from 00001, with none left out and none twice'
   );
   says(await numbered('00001', '00001'), /its number is 00002\.$/);
   says(await numbered('00002'), /its number is 00001\.$/);
-  assert.equal(migration.frozen, true);
+});
+
+test('a migration that is released does not change, and a new one may come', () => {
+  const said = (change) => {
+    const codes = [];
+    migration.beforeRelease({ change, emit: ({ code }) => codes.push(code) });
+    return codes;
+  };
+  assert.deepEqual(said('added'), []);
+  assert.deepEqual(said('modified'), ['migration-released']);
+  assert.deepEqual(said('deleted'), ['migration-released']);
+});
+
+/** What is said of an API that was released with some paths, and has others now; undefined for no file. */
+async function saidOfApi(then, now) {
+  const tree = (paths) =>
+    paths === undefined
+      ? {}
+      : { 'openapi.json': JSON.stringify({ openapi: '3.1.0', paths }) };
+  const issues = await runRule(described, {
+    path: 'openapi.json',
+    tree: tree(now),
+    released: { tree: tree(then) },
+  });
+  return issues.map(({ code, key }) => (key ? `${code} ${key}` : code));
+}
+const answering = (...fields) => ({
+  get: {
+    responses: {
+      200: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: Object.fromEntries(
+                fields.map((name) => [name, { type: 'string' }]),
+              ),
+              required: fields,
+            },
+          },
+        },
+      },
+    },
+  },
+});
+
+test('a public endpoint, whose path has a version, grows and breaks nothing once released', async () => {
+  const one = { '/api/v1/films': answering('name', 'year') };
+  assert.deepEqual(await saidOfApi(undefined, one), []);
+  assert.deepEqual(await saidOfApi(one, one), []);
+  assert.deepEqual(
+    await saidOfApi(one, {
+      '/api/v1/films': answering('name', 'year', 'length'),
+      '/api/v1/rooms': answering('name'),
+    }),
+    [],
+  );
+  assert.deepEqual(
+    await saidOfApi(one, { '/api/v1/films': answering('name') }),
+    ['api-breaks GET /api/v1/films, 200.year: is not there any more'],
+  );
+  const gone = ['api-breaks GET /api/v1/films: is not there any more'];
+  assert.deepEqual(await saidOfApi(one, {}), gone);
+  // Out of its version, or into another, it is not where its callers ask.
+  for (const moved of ['/api/films', '/api/v2/films'])
+    assert.deepEqual(
+      await saidOfApi(one, { [moved]: one['/api/v1/films'] }),
+      gone,
+    );
+  assert.deepEqual(
+    await saidOfApi(one, { ...one, '/api/v2/films': answering('title') }),
+    [],
+  );
+});
+
+test('a private endpoint, whose path has no version, changes freely', async () => {
+  // A version is a segment of its own, and a parameter is none.
+  for (const path of [
+    '/api/films',
+    '/api/v1films',
+    '/api/vip/films',
+    '/api/{v1}/films',
+  ]) {
+    const one = { [path]: answering('name') };
+    assert.deepEqual(await saidOfApi(one, { [path]: answering('title') }), []);
+    assert.deepEqual(await saidOfApi(one, {}), []);
+    assert.deepEqual(
+      await saidOfApi(one, { '/api/v1/other': answering('name') }),
+      [],
+    );
+  }
+});
+
+test('the version of info says nothing of what may change', async () => {
+  const said = (version) =>
+    runRule(described, {
+      path: 'openapi.json',
+      tree: { 'openapi.json': JSON.stringify({ info: { version }, paths: {} }) },
+      released: {
+        tree: {
+          'openapi.json': JSON.stringify({
+            info: { version },
+            paths: { '/api/v1/films': answering('name') },
+          }),
+        },
+      },
+    });
+  for (const version of ['0.1.0', '1.0.0'])
+    assert.equal((await said(version)).length, 1);
+});
+
+test('openapi.json may go unless what is released has a public endpoint', async () => {
+  const [open, own] = [
+    { '/api/v1/films': answering('name') },
+    { '/api/films': answering('name') },
+  ];
+  assert.deepEqual(await saidOfApi({ ...open, ...own }, undefined), [
+    'api-gone',
+  ]);
+  assert.deepEqual(await saidOfApi(own, undefined), []);
 });
 
 test('verify runs every check and test, what needs no service through check, and every version is exact', async () => {

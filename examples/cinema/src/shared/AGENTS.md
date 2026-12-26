@@ -4,7 +4,7 @@
 
 ## Project layout
 
-    src/shared/ 🔒
+    src/shared/
     ├─ functions/  functions and values shared by endpoints
     │
     ├─ queries/    queries shared by two or more endpoints
@@ -15,7 +15,9 @@
     │
     └─ types.ts    shared types (optional)
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A named file or directory must exist unless it is tagged `(optional)`.
+A named file or directory must exist unless it is tagged `(optional)`.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## Constraints
 

@@ -8,14 +8,16 @@ A program connects via `connect` of `hono-espalier/postgres`.
 
 ## Project layout
 
-    src/database/ 🔒
+    src/database/
     ├─ domains.ts    constructors for database domain types (optional)
     │
     ├─ types.gen.ts  the database types for Kysely, generated
     │
     └─ types.ts      the database connection and domain types
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A named file or directory must exist unless it is tagged `(optional)`.
+A named file or directory must exist unless it is tagged `(optional)`.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## `types.gen.ts` — the database types for Kysely, generated
 

@@ -4,7 +4,7 @@
 
 ## Project layout
 
-    src/shared/schemas/ 🔒
+    src/shared/schemas/
     ├─ errors.ts                   the shape of every error, and the common ones
     │
     ├─ stored.ts                   stored values as JSON has them (codecs)
@@ -14,9 +14,11 @@
     └─ [subject@camel].wire.ts 0+  what the schemas of a subject are to a
                                    client, which has the JSON
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[subject@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../../../espalier/AGENTS.MD`](../../../espalier/AGENTS.MD).
 
 ## `errors.ts` — the shape of every error, and the common ones
 

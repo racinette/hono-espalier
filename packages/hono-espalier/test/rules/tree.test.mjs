@@ -96,12 +96,18 @@ before(async () => {
     MIGRATION,
     '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
   );
+  // The example has no public endpoint, so what is released here has one.
+  const api = JSON.parse(await readFile(path.join(copy, 'openapi.json'), 'utf8'));
+  api.paths['/api/v1/alive'] = api.paths['/api/alive'];
+  await write('openapi.json', `${JSON.stringify(api, null, 2)}\n`);
   for (const name of Object.keys(process.env))
     if (name.startsWith('GIT_')) Reflect.deleteProperty(process.env, name);
   const user = ['-c', 'user.name=rules', '-c', 'user.email=rules@localhost'];
   run('git', 'init');
   run('git', 'add', '--all', '--', ':!node_modules');
   run('git', ...user, 'commit', '--no-gpg-sign', '--message', 'The project');
+  // What is committed is released, by the tags that lint.released of the example names.
+  run('git', 'tag', 'cinema@1.0.0');
 });
 after(() => rm(copy, { recursive: true, force: true }));
 
@@ -172,7 +178,9 @@ const BROKEN = [
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   ['migration-number', 'migrations/99999_late.sql', () => '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n'],
   ['migration-ways', MIGRATION, putting('SELECT 1;\n', '-- +goose Down\nSELECT 1;\n')],
-  ['frozen_file_changed', MIGRATION, adding('SELECT 1;')],
+  ['migration-released', MIGRATION, adding('SELECT 1;')],
+  ['api-breaks', 'openapi.json', putting('"/api/live": {', '"/api/v1/alive": {')],
+  ['file_changed', 'tsconfig.json', adding('')],
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-port', 'docker/Dockerfile', putting(`EXPOSE ${OTHER_PORT}`, `EXPOSE ${PRODUCTION_PORT}`)],

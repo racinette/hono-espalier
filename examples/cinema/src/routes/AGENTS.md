@@ -3,13 +3,20 @@
 # cinema — `src/routes/`
 
 Folders are URL segments, `[name]` is a path parameter, and the leaf folder is the HTTP method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
-Declare each endpoint under `espalier/src/routes/api/.../ESPALIER.mjs` with `export const instanceOf = '[segment]+';` and `description`,
-then run `npx espalier create 'src/routes/api/.../'` and `routes && openapi && guidance`.
+`npx hono-espalier endpoint 'GET /api/v1/films/{film}' 'a film, by its name'` adds one: its declaration
+`espalier/src/routes/api/.../ESPALIER.mjs`, with `export const instanceOf = '[segment]+';` and `description`, its files and
+its test to fill in, and what is generated of it. After an endpoint is moved or taken out, by hand, run
+`routes && openapi && guidance`.
+
+An endpoint is public where its path has a version, a folder such as `v1` in `src/routes/api/v1/films/GET/`. Once released
+it has callers: it may grow and not break, and moving it out of its version takes it away from them. What has to break
+goes in the next version, `v2`, beside it. An endpoint without a version is private, for callers that change together with
+the API, and may change freely.
 
 ## Project layout
 
-    src/routes/ 🔒
-    ├─ api/ 🔓                   everything the API serves (level of
+    src/routes/
+    ├─ api/                      everything the API serves (level of
     │                            [segment]+/)
     │  │
     │  ├─ alive/                 (level of [segment]+/)
@@ -84,10 +91,11 @@ then run `npx espalier create 'src/routes/api/.../'` and `routes && openapi && g
        └─ types.ts               the types of its schemas, where something uses
                                  one (optional)
 
-- 🔒 where a lock begins: what it follows is locked, and so is everything under it until a 🔓 reopens it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`).
 - 📋 an abstract contract: every match must be declared in the espalier, and an undeclared one is reported.
 - A named file or directory must exist unless it is tagged `(optional)`.
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## `[segment]+/` — an endpoint: a method of a path
 
@@ -119,7 +127,7 @@ An instance listed without a section of its own has exactly the contract's files
 
 ### Adding new instances
 
-A directory at any depth beneath `src/routes/` that the layout does not name is one more `[segment]+/` level. One that holds any of the contract's files is an instance and needs every file the contract requires, and every instance is declared: declare the directory at its own path first, then `espalier create <directory>/` writes its files together. An undeclared instance is reported; a directory that only leads to deeper ones needs no declaration. See `espalier help instances`.
+A directory at any depth beneath `src/routes/` that the layout does not name is one more `[segment]+/` level. One that holds any of the contract's files is an instance and needs every file the contract requires, and every instance is declared: declare it first, in `espalier/src/routes/<path>/ESPALIER.mjs` with `export const instanceOf = "[segment]+";`, then `espalier create <directory>/` writes its files together. An undeclared instance is reported; a directory that only leads to deeper ones needs no declaration. See `espalier help instances`.
 
 ## `[segment]+/queries.ts` — what it asks of the database, where it does
 
@@ -198,12 +206,6 @@ rule.
 
 Each type an endpoint's `types.ts` exports is imported by another file. One that is not goes, and the file with
 the last of them.
-
-## `api/` 🔓 — everything the API serves
-
-A named level of `src/routes/[segment]+/`, whose guidance is in this document. None of the contract's files is required in it until it holds one, which makes it an instance.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
 ## Other repository paths
 

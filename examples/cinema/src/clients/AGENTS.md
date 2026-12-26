@@ -8,7 +8,7 @@ its type to `Clients` in `src/types.ts`, and its constructor/close to `src/bin/s
 
 ## Project layout
 
-    src/clients/ 🔒
+    src/clients/
     └─ [service@kebab]/ 0+  one service the API asks
        │
        ├─ client.ts         the calls, made of its configuration
@@ -17,9 +17,11 @@ its type to `Clients` in `src/types.ts`, and its constructor/close to `src/bin/s
        │
        └─ types.ts          the client as a handler has it, and what it gives
 
-🔒 marks where a lock begins: what it follows is locked, and so is everything under it; changing what a locked module declares in the espalier needs explicit authorization (`espalier help locks`). A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[service@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
+
+Before changing a rule, read which rules need approval in [`../../espalier/AGENTS.MD`](../../espalier/AGENTS.MD).
 
 ## `[service@kebab]/client.ts` — the calls, made of its configuration
 

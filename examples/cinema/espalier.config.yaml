@@ -9,6 +9,9 @@ ignoreFiles:
 
 lint:
   jobs: 1
+  # The example is never released, so its migrations stay free to change: no tag of this form is made.
+  # The `v*` tags of this repository are of hono-espalier.
+  released: cinema@*
 
 build:
   filename: AGENTS.md

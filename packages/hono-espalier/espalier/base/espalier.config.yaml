@@ -1,5 +1,10 @@
 name: hono-espalier-base
 
+description: |
+  An HTTP API in layers: Hono serves it, Zod says what it takes and answers. An endpoint is a folder under
+  `src/routes/`, what several endpoints share is in `src/shared/`, and other services are asked through
+  `src/clients/`. The runtime is the package's. This layer is for others to build on.
+
 root: rules
 
 ignoreFiles:

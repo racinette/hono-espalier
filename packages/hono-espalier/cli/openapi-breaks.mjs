@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { breaksOf } from '../dist/tooling/breaks.js';
+import { breaksOf } from '../analysis/breaks.mjs';
 
 const root = process.cwd();
 const [base, ...others] = process.argv.slice(2);

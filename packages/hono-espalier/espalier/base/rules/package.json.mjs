@@ -52,7 +52,7 @@ export async function lint({ read, emit }) {
     emit({
       code: 'other-lint',
       message:
-        'lint is hono-espalier lint, which finds changes of what is locked or frozen.',
+        'lint is hono-espalier lint, which finds changes of what needs approval.',
     });
   if (scripts.build !== 'tsc -p tsconfig.build.json')
     emit({
