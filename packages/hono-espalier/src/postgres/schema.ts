@@ -5,12 +5,14 @@
  */
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { deparse, parse } from 'pgsql-parser';
+import type { parse as parseType } from 'pgsql-parser';
 
 /** What the SQL is run on: PostgreSQL in the process of a test, or the server of compose.yaml. */
 export type Engine = 'pglite' | 'postgres';
 
-type Parsed = NonNullable<Awaited<ReturnType<typeof parse>>['stmts']>[number];
+type Parsed = NonNullable<
+  Awaited<ReturnType<typeof parseType>>['stmts']
+>[number];
 /** A statement as PostgreSQL’s own parser reads it: `{ GrantStmt: { ... } }`. */
 export type Ast = NonNullable<Parsed['stmt']>;
 
@@ -107,6 +109,8 @@ async function filtered(
   engine: Engine,
   statement: NonNullable<Source['statement']>,
 ): Promise<string> {
+  // Loaded where it is asked for: the API that is deployed imports this file, and has no parser.
+  const { deparse, parse } = await import('pgsql-parser');
   const bytes = Buffer.from(text);
   const run: string[] = [];
   for (const each of (await parse(text)).stmts ?? []) {

@@ -171,7 +171,7 @@ test('TODO: what it does, and of what', () => {
   ].filter(Boolean);
   return `import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { route } from '${source}';
+import { route } from '${source.replace(/\.ts$/, '.js')}';
 import { asked, context } from '${support}/context.js';
 import type { Given } from '${support}/context.js';
 

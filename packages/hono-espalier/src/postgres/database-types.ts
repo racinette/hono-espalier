@@ -6,7 +6,6 @@
  */
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
-import { generate, getDialect } from 'kysely-codegen';
 
 export async function typesOf(
   // Of any tables: this reads what the database says of itself.
@@ -14,6 +13,8 @@ export async function typesOf(
   db: Kysely<any>,
   tables: readonly string[],
 ): Promise<string> {
+  // Loaded where it is asked for: the API that is deployed imports this file, and has no generator.
+  const { generate, getDialect } = await import('kysely-codegen');
   const { rows } = await sql<{
     column: string;
     domain: string;
