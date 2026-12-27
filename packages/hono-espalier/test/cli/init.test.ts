@@ -18,11 +18,15 @@ const pkgRoot = path.resolve(import.meta.dirname, '../..');
 const cinemaRoot = path.resolve(pkgRoot, '../../examples/cinema');
 const bin = path.join(pkgRoot, 'cli/bin.mjs');
 
-const cleanEnv = Object.fromEntries(
-  Object.entries(process.env).filter(
-    ([name]) => !/^(GIT_|NODE_TEST_CONTEXT$)/.test(name),
+const cleanEnv = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !/^(GIT_|NODE_TEST_CONTEXT$)/.test(name),
+    ),
   ),
-);
+  // The packages of a project here are those of the example, by a link: pnpm is not to install into them.
+  pnpm_config_verify_deps_before_run: 'false',
+};
 
 function scaffold(t: TestContext, name: string, extraFlags: readonly string[]) {
   const manager = extraFlags.includes('--npm') ? 'npm' : 'pnpm';
@@ -95,7 +99,10 @@ describe('hono-espalier init', () => {
   });
 
   test('--postgres scaffolds Postgres/Kysely without local migrations and passes check', (t) => {
-    const { dir, passes } = scaffold(t, 'pg-api', ['--pnpm', '--postgres']);
+    const { dir, passes, run } = scaffold(t, 'pg-api', [
+      '--pnpm',
+      '--postgres',
+    ]);
     assert.equal(existsSync(path.join(dir, 'compose.yaml')), true);
     assert.equal(existsSync(path.join(dir, 'database.config.ts')), true);
     assert.equal(existsSync(path.join(dir, 'src/database/types.ts')), true);
@@ -105,6 +112,19 @@ describe('hono-espalier init', () => {
       false,
     );
     passes(dir, 'pnpm', 'run', 'check');
+
+    // The test of a new endpoint is to be filled in, and imports what is there.
+    const cli = 'node_modules/hono-espalier/cli/bin.mjs';
+    passes(dir, process.execPath, cli, 'endpoint', 'GET /api/v1/notes/{note}');
+    const made = 'test/unit/routes/api/v1/notes/[note]/GET/route.test.ts';
+    assert.match(
+      readFileSync(path.join(dir, made), 'utf8'),
+      /import \{ route \} from '[^']*\/GET\/route\.js';/,
+    );
+    assert.doesNotMatch(
+      run(dir, 'pnpm', 'run', 'typecheck').output,
+      /TS5097|TS2307/,
+    );
   });
 
   test('--with-migrations scaffolds Postgres/Kysely + goose migrations and passes check', (t) => {
@@ -198,6 +218,13 @@ describe('hono-espalier init', () => {
       );
       assert.equal(status, 0);
       assert.match(stdout, /set lint\.released .* to origin\/main/);
+      // `guidance` describes the repository, so there is one before it runs; a workspace has its own.
+      const steps = /git init[^]*guidance[^]*git commit[^]*run check/;
+      const readme = readFileSync(path.join(parent, 'films/README.md'), 'utf8');
+      for (const text of [stdout, readme])
+        if (flags.includes('--workspace'))
+          assert.doesNotMatch(text, /git init/);
+        else assert.match(text, steps);
       const dir = path.join(parent, 'films');
       assert.match(
         readFileSync(path.join(dir, 'README.md'), 'utf8'),

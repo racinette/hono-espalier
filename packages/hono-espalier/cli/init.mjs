@@ -1166,9 +1166,10 @@ An HTTP API built on \`hono-espalier\`. What belongs where is in \`AGENTS.md\`, 
 ## Setup
 
 \`\`\`sh
-${manager === 'pnpm' ? 'pnpm install' : 'npm install'}
+${workspace ? '' : 'git init\n'}${manager === 'pnpm' ? 'pnpm install' : 'npm install'}
 ${runCmd} openapi
 ${runCmd} guidance
+git add -A && git commit -m "Initial commit"
 ${runCmd} check
 \`\`\`
 
@@ -1198,7 +1199,7 @@ for (const rel of written) {
 
 console.log(`Initialized ${name} in ${dest} (${extendsTarget}).`);
 console.log(
-  `Next steps:\n  cd ${targetDir}\n  ${manager} install\n  ${runCmd} openapi\n  ${runCmd} guidance\n  git init && git add -A && git commit -m "Initial commit"\n  ${runCmd} check`,
+  `Next steps:\n  cd ${targetDir}\n${workspace ? '' : '  git init\n'}  ${manager} install\n  ${runCmd} openapi\n  ${runCmd} guidance\n  git add -A && git commit -m "Initial commit"\n  ${runCmd} check`,
 );
 console.log(
   `A release is a tag, ${tags}, and nothing is held before the first. If every merge goes live, set lint.released in espalier.config.yaml to origin/main once that branch is there.`,
