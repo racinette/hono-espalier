@@ -62,6 +62,6 @@
     "pgsql-parser": "18.4.11",
     "prettier": "3.10.3",
     "tsx": "4.23.16",
-    "typescript": "5.9.3"
+    "typescript": "6.0.3"
   }
 }
