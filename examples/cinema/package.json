@@ -43,8 +43,8 @@
     "singleQuote": true
   },
   "dependencies": {
-    "@hono/node-server": "2.1.13",
-    "@hono/zod-openapi": "1.6.5",
+    "@hono/node-server": "2.2.0",
+    "@hono/zod-openapi": "1.7.0",
     "hono-espalier": "workspace:*",
     "kysely": "0.29.10",
     "pg": "8.23.1",
