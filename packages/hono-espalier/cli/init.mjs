@@ -9,7 +9,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { workspaceRootOf } from '../analysis/image.mjs';
 import {
   EXECUTABLE,
   formatted,
@@ -85,12 +86,22 @@ const write = (rel, content) => {
   writeFileSync(full, content);
 };
 
+// Where the workspace is not made yet, the project is taken to be two folders under its root, as apps/my-api is.
+const workspaceRoot = workspace ? workspaceRootOf(dest, manager) : undefined;
+const up = workspace
+  ? workspaceRoot === undefined
+    ? '../..'
+    : relative(dest, workspaceRoot).split(sep).join('/')
+  : '.';
+const at = relative(resolve(dest, up), dest).split(sep).join('/');
+
 const { slug, runCmd, extendsTarget, tags, manifest, files } = setupOf({
   name,
   manager,
   workspace,
   postgres,
   withMigrations,
+  context: up,
 });
 write('package.json', `${JSON.stringify(manifest, null, 2)}\n`);
 for (const [file, text] of files) write(file, text);
@@ -161,57 +172,135 @@ ${postgres ? 'DATABASE_URL=postgres://api:api@127.0.0.1:5462/api\n' : ''}`,
 );
 
 // 5. Docker
-const installAll =
-  manager === 'pnpm'
-    ? 'RUN corepack enable && pnpm install --frozen-lockfile --ignore-scripts'
-    : 'RUN npm ci --ignore-scripts';
-const installProd =
-  manager === 'pnpm'
-    ? 'RUN corepack enable && pnpm install --frozen-lockfile --prod --ignore-scripts'
-    : 'RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force';
 const lockfile = manager === 'pnpm' ? 'pnpm-lock.yaml' : 'package-lock.json';
-const installedBy =
-  manager === 'pnpm' && !workspace
-    ? `${lockfile} pnpm-workspace.yaml`
-    : lockfile;
+const RUN = `ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]
+CMD ["dist/bin/serve.js"]
+`;
+const IGNORED =
+  '# Nothing is sent to the build but what the image is made of.\n*\n';
 
-write(
-  'docker/Dockerfile',
-  `# The API, as an image.
+/** Of a project by itself, which has its lockfile. */
+function alone() {
+  const pnpm = manager === 'pnpm';
+  const installed = pnpm ? [lockfile, 'pnpm-workspace.yaml'] : [lockfile];
+  const installAll = pnpm
+    ? 'corepack enable && pnpm install --frozen-lockfile --ignore-scripts'
+    : 'npm ci --ignore-scripts';
+  const installProd = pnpm
+    ? 'corepack enable && pnpm install --frozen-lockfile --prod --ignore-scripts'
+    : 'npm ci --omit=dev --ignore-scripts && npm cache clean --force';
+  return {
+    dockerfile: `# The API, as an image.
 FROM node:${nodeVersion}-alpine AS build
 WORKDIR /api
-COPY package.json ${installedBy} tsconfig.json tsconfig.build.json ./
-${installAll}
+COPY package.json ${installed.join(' ')} tsconfig.json tsconfig.build.json ./
+RUN ${installAll}
 COPY src ./src
 RUN ${runCmd} build
 
 FROM node:${nodeVersion}-alpine
 ENV NODE_ENV=production
 WORKDIR /api
-COPY package.json ${installedBy} ./
-${installProd}
+COPY package.json ${installed.join(' ')} ./
+RUN ${installProd}
 COPY configs ./configs
 COPY --from=build /api/dist ./dist
 USER node
 EXPOSE 8797
-ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]
-CMD ["dist/bin/serve.js"]
-`,
-);
-
-write(
-  'docker/Dockerfile.dockerignore',
-  `# Nothing is sent to the build but what the image is made of.
-*
-!package.json
-${installedBy.replace(/^|(?<= )/g, '!').replace(' ', '\n')}
-!tsconfig.json
+${RUN}`,
+    ignore: `${IGNORED}!package.json
+${installed.map((file) => `!${file}\n`).join('')}!tsconfig.json
 !tsconfig.build.json
 !configs
 !src
 **/AGENTS.md
 `,
-);
+  };
+}
+
+/** Of one in a workspace of pnpm, which says by itself where the project is and what it needs of the others. */
+const inPnpmWorkspace = () => ({
+  dockerfile: `# The API, as an image, built from the root of the workspace. pnpm finds the project by its name, and with it
+# the packages of the workspace it depends on, so no folder of the workspace is named here.
+FROM node:${nodeVersion}-alpine AS build
+WORKDIR /repo
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch
+COPY . .
+RUN pnpm install --offline --frozen-lockfile --ignore-scripts --filter ${name}...
+RUN pnpm --filter ${name}... run build
+RUN pnpm --filter ${name} deploy --legacy --prod --ignore-scripts /prod
+RUN pnpm --filter ${name} exec cp -r dist configs /prod/
+
+FROM node:${nodeVersion}-alpine
+ENV NODE_ENV=production
+WORKDIR /api
+COPY --from=build /prod/package.json ./
+COPY --from=build /prod/node_modules ./node_modules
+COPY --from=build /prod/configs ./configs
+COPY --from=build /prod/dist ./dist
+USER node
+EXPOSE 8797
+${RUN}`,
+  ignore: `${IGNORED}!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+# Of each package of the workspace. One that is built of more than these is let in here too.
+!**/package.json
+!**/tsconfig*.json
+!**/src
+!**/configs
+**/node_modules
+**/dist
+**/*.env
+**/AGENTS.md
+`,
+});
+
+/** Of one in a workspace of npm, which has nothing like \`pnpm deploy\`: its folder is named. */
+const inNpmWorkspace = (at) => ({
+  dockerfile: `# The API, as an image, built from the root of the workspace. Where it depends on another package of the
+# workspace, that is copied and built here too.
+FROM node:${nodeVersion}-alpine AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY ${at}/package.json ./${at}/
+RUN npm ci --ignore-scripts --workspace ${name}
+COPY ${at}/tsconfig.json ${at}/tsconfig.build.json ./${at}/
+COPY ${at}/src ./${at}/src
+RUN npm run build --workspace ${name}
+
+FROM node:${nodeVersion}-alpine
+ENV NODE_ENV=production
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY ${at}/package.json ./${at}/
+RUN npm ci --omit=dev --ignore-scripts --workspace ${name} && npm cache clean --force
+COPY ${at}/configs ./${at}/configs
+COPY --from=build /repo/${at}/dist ./${at}/dist
+USER node
+WORKDIR /repo/${at}
+EXPOSE 8797
+${RUN}`,
+  ignore: `${IGNORED}!package.json
+!package-lock.json
+!${at}/package.json
+!${at}/tsconfig.json
+!${at}/tsconfig.build.json
+!${at}/configs
+!${at}/src
+**/AGENTS.md
+`,
+});
+
+const { dockerfile, ignore } = !workspace
+  ? alone()
+  : manager === 'pnpm'
+    ? inPnpmWorkspace()
+    : inNpmWorkspace(at);
+write('docker/Dockerfile', dockerfile);
+write('docker/Dockerfile.dockerignore', ignore);
 
 // 6. Optional postgres infrastructure
 if (postgres) {
@@ -1204,3 +1293,7 @@ console.log(
 console.log(
   `A release is a tag, ${tags}, and nothing is held before the first. If every merge goes live, set lint.released in espalier.config.yaml to origin/main once that branch is there.`,
 );
+if (workspace && workspaceRoot === undefined)
+  console.log(
+    `No workspace of ${manager} is above ${dest} yet, so \`image\` builds from ${up}. If its root is another folder, say so in package.json${manager === 'npm' ? ' and docker/' : ''}; \`lint\` finds it where they differ.`,
+  );

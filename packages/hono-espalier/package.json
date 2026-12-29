@@ -1,6 +1,6 @@
 {
   "name": "hono-espalier",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Statically governed HTTP API framework built on Hono, Zod, and Espalier, with optional PostgreSQL/Kysely layering.",
   "license": "MIT",
   "author": "Andy",

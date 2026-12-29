@@ -215,6 +215,7 @@ describe('hono-espalier endpoint', () => {
     test(`adds an endpoint that the rules accept, ${flags.join(' ') || 'with no database'}`, (t) => {
       const dir = path.join(folder(t), 'films');
       passes(cli(path.dirname(dir), 'init', 'films', ...flags));
+      writeFileSync(path.join(dir, 'pnpm-lock.yaml'), '');
       symlinkSync(installed, path.join(dir, 'node_modules'));
       passes(cli(dir, 'openapi'));
       for (const method of ['GET', 'POST', 'PATCH', 'DELETE'])

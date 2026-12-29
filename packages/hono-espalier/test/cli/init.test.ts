@@ -55,6 +55,9 @@ function scaffold(t: TestContext, name: string, extraFlags: readonly string[]) {
   };
 
   passes(parent, process.execPath, bin, 'init', name, ...extraFlags);
+  // An install writes the lockfile, which the image copies; pnpm does by itself before it runs a script.
+  if (manager === 'npm')
+    writeFileSync(path.join(dir, 'package-lock.json'), '{}\n');
   symlinkSync(
     path.join(cinemaRoot, 'node_modules'),
     path.join(dir, 'node_modules'),
@@ -239,6 +242,65 @@ describe('hono-espalier init', () => {
     assert.equal(released(), 'v*');
     assert.equal(released('--workspace'), 'films@*');
   });
+
+  for (const manager of ['npm', 'pnpm'])
+    for (const at of ['api', 'services/films/api'])
+      test(`the image of ${at} in a workspace of ${manager} is built from its root`, (t) => {
+        const top = mkdtempSync(path.join(tmpdir(), 'hono-init-'));
+        t.after(() => {
+          rmSync(top, { recursive: true, force: true });
+        });
+        const put = (file: string, text: string) => {
+          writeFileSync(path.join(top, file), text);
+        };
+        put('package.json', JSON.stringify({ workspaces: [at] }));
+        if (manager === 'pnpm') put('pnpm-workspace.yaml', `packages: [${at}]`);
+        put(manager === 'pnpm' ? 'pnpm-lock.yaml' : 'package-lock.json', '');
+        const inTop = (cwd: string, ...args: string[]) => {
+          const { status, stdout, stderr } = spawnSync(
+            process.execPath,
+            [bin, ...args],
+            { cwd, encoding: 'utf8', env: cleanEnv },
+          );
+          return { status, output: stdout + stderr };
+        };
+        const made = inTop(top, 'init', at, '--workspace', `--${manager}`);
+        assert.equal(made.status, 0, made.output);
+        assert.doesNotMatch(made.output, /No workspace/);
+        const dir = path.join(top, at);
+        const { scripts } = JSON.parse(
+          readFileSync(path.join(dir, 'package.json'), 'utf8'),
+        ) as { scripts: { image: string } };
+        const folder = scripts.image.split(' ').at(-1) ?? '';
+        assert.equal(path.resolve(dir, folder), top);
+
+        symlinkSync(
+          path.join(cinemaRoot, 'node_modules'),
+          path.join(dir, 'node_modules'),
+        );
+        writeFileSync(path.join(top, '.gitignore'), 'node_modules\n');
+        const user = ['-c', 'user.name=init', '-c', 'user.email=init@localhost'];
+        for (const args of [
+          ['init'],
+          ['add', '--all'],
+          [...user, 'commit', '--no-gpg-sign', '-m', 'Initial commit'],
+        ]) {
+          const git = spawnSync('git', args, { cwd: top, env: cleanEnv });
+          assert.equal(git.status, 0, String(git.stderr));
+        }
+        const image = () => {
+          const { output } = inTop(dir, 'lint');
+          assert.doesNotMatch(output, /base_unreadable/);
+          return output.split('\n').filter((line) => /It copies/.test(line));
+        };
+        assert.deepEqual(image(), []);
+        const manifest = path.join(dir, 'package.json');
+        writeFileSync(
+          manifest,
+          readFileSync(manifest, 'utf8').replace(` ${folder}"`, ' ."'),
+        );
+        assert.notDeepEqual(image(), []);
+      });
 
   for (const manager of ['npm', 'pnpm'])
     test(`the locks job of a project of ${manager} runs, and fails on a committed change that needs approval`, (t) => {

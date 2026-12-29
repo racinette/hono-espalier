@@ -25,7 +25,8 @@ export const EXECUTABLE = ['.githooks/pre-commit'];
 
 /**
  * The set-up of a project, by its `name`, its `manager`, npm or pnpm, whether it is in a `workspace`, and what it
- * keeps: `postgres`, and `withMigrations`. `files` has the text of each by its path, and `manifest` its package.json.
+ * keeps: `postgres`, and `withMigrations`. The image is built from `context`, the root of the workspace. `files` has
+ * the text of each by its path, and `manifest` its package.json.
  */
 /** A file's text as Prettier writes it by the settings the file is under, or by these where it is under none. */
 export async function formatted(filepath, text, settings) {
@@ -41,6 +42,7 @@ export function setupOf({
   workspace,
   postgres,
   withMigrations,
+  context = workspace ? '../..' : '.',
 }) {
   const files = new Map();
   const write = (file, text) => files.set(file, text);
@@ -70,7 +72,7 @@ export function setupOf({
       'db:types': 'hono-espalier db-types',
       'db:types:check': 'hono-espalier db-types --check',
     }),
-    image: `docker build --file docker/Dockerfile --tag ${slug} ${workspace ? '../..' : '.'}`,
+    image: `docker build --file docker/Dockerfile --tag ${slug} ${context}`,
     routes: 'hono-espalier routes',
     'routes:check': 'hono-espalier routes --check',
     openapi: 'hono-espalier openapi',
