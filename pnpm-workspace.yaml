@@ -4,4 +4,4 @@ packages:
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
-  - espalier@0.18.0
+  - espalier@0.19.0

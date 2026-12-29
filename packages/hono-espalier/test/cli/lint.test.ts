@@ -48,7 +48,7 @@ function makeProject(dir: string, name: string): void {
     JSON.stringify({
       name,
       dependencies: { 'hono-espalier': pkgVersion },
-      devDependencies: { espalier: '0.18.0' },
+      devDependencies: { espalier: '0.19.0' },
     }) + '\n',
   );
 }
@@ -133,7 +133,7 @@ describe('hono-espalier lint', () => {
       JSON.stringify({
         name: 'root',
         dependencies: { 'hono-espalier': '9.9.9' },
-        devDependencies: { espalier: '0.18.0' },
+        devDependencies: { espalier: '0.19.0' },
       }) + '\n',
     );
     const bumped = runLint(repo);
