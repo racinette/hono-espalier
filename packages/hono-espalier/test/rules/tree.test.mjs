@@ -32,6 +32,7 @@ const write = async (file, text) => {
   await writeFile(path.join(copy, file), text);
 };
 let copy;
+let workspace;
 
 const EXAMPLE = 'src/routes/api/rules-example';
 const ENDPOINTS = [
@@ -57,7 +58,15 @@ const declaration = (endpoint) =>
 const declared = "export const instanceOf = '[segment]+';\n";
 
 before(async () => {
-  copy = await mkdtemp(path.join(tmpdir(), 'rules-'));
+  // The image is built from the root of the workspace, so the copy is where the example is in one.
+  workspace = await mkdtemp(path.join(tmpdir(), 'rules-'));
+  copy = path.join(workspace, 'examples/cinema');
+  await mkdir(copy, { recursive: true });
+  const repository = path.resolve(pkgRoot, '../..');
+  for (const file of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'])
+    await cp(path.join(repository, file), path.join(workspace, file));
+  await mkdir(path.join(workspace, 'packages'));
+  await symlink(pkgRoot, path.join(workspace, 'packages/hono-espalier'));
   for (const each of await readdir(cinemaRoot))
     if (!['.git', 'node_modules', 'dist', 'var'].includes(each))
       await cp(path.join(cinemaRoot, each), path.join(copy, each), {
@@ -109,7 +118,7 @@ before(async () => {
   // What is committed is released, by the tags that lint.released of the example names.
   run('git', 'tag', 'cinema@1.0.0');
 });
-after(() => rm(copy, { recursive: true, force: true }));
+after(() => rm(workspace, { recursive: true, force: true }));
 
 const found = async () =>
   (await check({ cwd: copy, base: 'HEAD' }))
@@ -184,6 +193,7 @@ const BROKEN = [
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-port', 'docker/Dockerfile', putting(`EXPOSE ${OTHER_PORT}`, `EXPOSE ${PRODUCTION_PORT}`)],
+  ['image-copy', 'docker/Dockerfile', putting('COPY src ', 'COPY examples/cinema/src ')],
   ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
   ['untested-endpoint', `${EXAMPLE}/PUT/route.ts`, same],
   ['endpoint-title', testOf(LIST), putting("describe('the list'", "describe('GET /api/rules-example'")],

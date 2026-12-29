@@ -1,6 +1,7 @@
 /** The files around src/: migrations, commands, compose, Dockerfile, configs, envs, workflows, middlewares. */
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import * as example from '../../espalier/base/rules/envs/[program@kebab].env.example.mjs';
@@ -321,6 +322,55 @@ test('the image is of one Node, runs what is built as another user than root, an
     saidOf(context, 'docker/Dockerfile.dockerignore', text);
   assert.deepEqual(await sent('# All of it.\n\n*\n!src\n'), []);
   says(await sent('node_modules\n.git\n'), /^It leaves everything out first/);
+});
+
+test('the image copies what is in the folder it is built from, and what is sent of that', async (t) => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'image-'));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  const root = path.join(workspace, 'api');
+  await mkdir(path.join(root, 'src'), { recursive: true });
+  await writeFile(path.join(root, 'package.json'), '{}');
+  await writeFile(path.join(workspace, 'pnpm-lock.yaml'), '');
+  const own = await readFile(path.join(cinemaRoot, 'docker/Dockerfile'), 'utf8');
+  const said = async (copies, folder, ignore) => {
+    const issues = await saidOf(
+      image,
+      'docker/Dockerfile',
+      own.replace(/^COPY (?!--from).*\n/gm, '').replace('USER', `${copies}\nUSER`),
+      {
+        root,
+        'configs/production.json': '{"http":{"port":8797}}',
+        '.nvmrc': '24.23.0\n',
+        'package.json': JSON.stringify({
+          engines: { node: '>=24.11.1' },
+          scripts: {
+            image: `docker build --file docker/Dockerfile --tag api ${folder}`,
+          },
+        }),
+        ...(ignore && { 'docker/Dockerfile.dockerignore': ignore }),
+      },
+    );
+    return issues;
+  };
+  const LOCK = 'COPY pnpm-lock.yaml ./';
+  assert.deepEqual(await said(LOCK, '..'), []);
+  says(await said(LOCK, '.'), /^It copies pnpm-lock\.yaml, which is not in \., /);
+  says(await said('COPY src ./src', '..'), /^It copies src, which is not in \.\./);
+  assert.deepEqual(await said('COPY api/src ./src', '..', '*\n!api/src\n'), []);
+  assert.deepEqual(await said('COPY api/src ./src', '..', '*\n!**/src\n'), []);
+  assert.deepEqual(await said('COPY . .', '..', '*\n!**/src\n'), []);
+  assert.deepEqual(await said('COPY api ./', '..', '*\n!api/src\n'), []);
+  says(
+    await said('COPY --chown=node api/src ./src', '..', '*\n!src\n'),
+    /^It copies api\/src, which Dockerfile\.dockerignore leaves out/,
+  );
+  says(
+    await said('COPY \\\n  api/package.json \\\n  none.json ./', '..'),
+    /^It copies none\.json/,
+  );
+  // What is said by a variable is not known.
+  assert.deepEqual(await said('COPY $PROJECT/src ./src', '..'), []);
+  assert.deepEqual(await said('COPY none ./', '"$ROOT"'), []);
 });
 
 test("an environment's settings are those the schema says, each as it says", async () => {

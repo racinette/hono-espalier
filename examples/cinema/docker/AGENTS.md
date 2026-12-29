@@ -24,6 +24,10 @@ collector that names. The port it exposes is that of `configs/production.json`.
 Its Node, in both stages, is the one `.nvmrc` says where present, which the workflow verifies on and a
 developer runs, and one `engines` of `package.json` allows: they change together.
 
+What it copies is in the folder `image` of `package.json` builds from, the last word of its `docker build`, and
+`Dockerfile.dockerignore` lets it in. In a workspace that folder is the root, which has the lockfile, so every
+path here is from there.
+
 ## `Dockerfile.dockerignore` — what is sent to the build of the image
 
 Nothing but what the image is made of: it begins with `*`, which leaves everything out, and lets in each

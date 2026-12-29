@@ -12,6 +12,10 @@ docker run -p 8797:8797 \
 
 The image has the compiled `dist/`, the production packages and `configs/`. It runs as the user `node`, and holds no address or secret. **Always set `ENVIRONMENT`**: without it the program uses `configs/local.json`, which listens on 127.0.0.1 and cannot be reached from outside the container.
 
+In a workspace it is built from the workspace's root, which has the lockfile. With pnpm the `Dockerfile` names no folder: pnpm finds the project by its name, and builds the packages of the workspace it depends on with it. With npm it names the project's folder, and another package of the workspace it depends on is added to it by hand.
+
+`lint` checks that what the `Dockerfile` copies is in the folder `image` builds from, and that `Dockerfile.dockerignore` lets it in.
+
 `docker/Dockerfile`'s Node version must match `.nvmrc`, and `lint` checks it.
 
 A checklist before the first deployment:

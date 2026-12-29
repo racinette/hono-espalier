@@ -1,3 +1,6 @@
+import path from 'node:path';
+import { contextOf, missingOf } from '../../../../analysis/image.mjs';
+
 export const description = 'the image of the API';
 export const guidance = `
 \`image\` builds it, in two stages: the first builds \`src/\` into \`dist/\`, and the
@@ -10,9 +13,13 @@ collector that names. The port it exposes is that of \`configs/production.json\`
 
 Its Node, in both stages, is the one \`.nvmrc\` says where present, which the workflow verifies on and a
 developer runs, and one \`engines\` of \`package.json\` allows: they change together.
+
+What it copies is in the folder \`image\` of \`package.json\` builds from, the last word of its \`docker build\`, and
+\`Dockerfile.dockerignore\` lets it in. In a workspace that folder is the root, which has the lockfile, so every
+path here is from there.
 `;
 
-export async function lint({ read, emit }) {
+export async function lint({ root, read, emit }) {
   const lines = (await read()).split('\n');
   const said = (instruction) =>
     lines
@@ -71,6 +78,23 @@ export async function lint({ read, emit }) {
       message:
         'It runs a program with what traces it, `ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]`, and by default the API, `CMD ["dist/bin/serve.js"]`.',
     });
+  const manifest = JSON.parse(await read('package.json'));
+  const folder = contextOf(manifest.scripts?.image);
+  if (folder !== undefined)
+    for (const { source, why } of missingOf({
+      dockerfile: await read(),
+      ignore: await read('docker/Dockerfile.dockerignore').catch(
+        () => undefined,
+      ),
+      folder: path.join(root, folder),
+    }))
+      emit({
+        code: 'image-copy',
+        message:
+          why === 'none'
+            ? `It copies ${source}, which is not in ${folder}, the folder \`image\` of package.json builds from.`
+            : `It copies ${source}, which Dockerfile.dockerignore leaves out: let it in, \`!${source}\`.`,
+      });
   const [, node] = /^node:(\d+\.\d+\.\d+)/.exec(from ?? '') ?? [];
   if (node !== undefined) {
     const chosen = (await read('.nvmrc').catch(() => '')).trim();
@@ -79,7 +103,7 @@ export async function lint({ read, emit }) {
         code: 'image-node',
         message: `It is Node ${node}, and .nvmrc says ${chosen}: what is verified is what runs, so both are one version.`,
       });
-    const { engines } = JSON.parse(await read('package.json'));
+    const { engines } = manifest;
     const least = /^>=(\d+)\.(\d+)\.(\d+)$/.exec(engines?.node ?? '');
     const order = (version) =>
       version.reduce((sum, part) => sum * 1000 + Number(part), 0);

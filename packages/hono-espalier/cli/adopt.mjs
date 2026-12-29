@@ -19,7 +19,8 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
+import { workspaceRootOf } from '../analysis/image.mjs';
 import { asksForApproval } from './approval.mjs';
 import { EXECUTABLE, PACKAGE_NAME, formatted, setupOf } from './setup.mjs';
 
@@ -146,6 +147,7 @@ const manager = managerOf();
 const workspace =
   flags.has('--workspace') ||
   folders.slice(1).some((folder) => existsSync(join(folder, 'package.json')));
+const workspaceRoot = workspace ? workspaceRootOf(root, manager) : undefined;
 const { by, ...database } = databaseOf();
 const name = named ?? own.name ?? basename(root).toLowerCase();
 if (!PACKAGE_NAME.test(name))
@@ -157,6 +159,9 @@ const { extendsTarget, tags, runCmd, manifest, files } = setupOf({
   manager,
   workspace,
   ...database,
+  ...(workspaceRoot !== undefined && {
+    context: relative(root, workspaceRoot).split(sep).join('/'),
+  }),
 });
 
 /** Whether what package.json has in the place of what a new project has is to be looked at. */
